@@ -34,7 +34,7 @@ main { max-width: 1290px; margin: 0 auto; padding: 6px clamp(12px, 3vw, 28px) 48
 
 /* ============ The card ============ */
 .card { background: var(--card); color: var(--ink); border-radius: 18px; overflow: hidden; box-shadow: 0 18px 40px -18px rgba(0,0,0,.55), 0 2px 0 rgba(0,0,0,.08); }
-.band { background: var(--frame); color: #fff; display: grid; grid-template-columns: auto 1fr auto; gap: 10px 14px; align-items: center; padding: 16px clamp(14px, 2.4vw, 26px) 14px; }
+.band { background: var(--frame); color: #fff; display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; padding: 16px clamp(14px, 2.4vw, 26px) 14px; }
 .ttl { font: 800 clamp(15px, 1.6vw, 19px) var(--hf); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .yr { display: flex; align-items: center; gap: 6px; justify-self: end; }
 .yr b { font: 700 15px var(--hf); min-width: 44px; text-align: center; }

@@ -1,9 +1,9 @@
 // Settings page. Phase 1: habits, the past-days lock, card basics and account.
 // Themes, colours, lines, box shapes, marks and fonts arrive in Phase 2.
-import { state, allHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings } from './store.js?v=20261226003717';
-import { DEMO } from './supabase.js?v=20261226003717';
-import { signOut } from './auth.js?v=20261226003717';
-import { esc } from './ui.js?v=20261226003717';
+import { state, allHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings } from './store.js?v=20261226003810';
+import { DEMO } from './supabase.js?v=20261226003810';
+import { signOut } from './auth.js?v=20261226003810';
+import { esc } from './ui.js?v=20261226003810';
 
 let root, armedDelete = null;
 
@@ -73,7 +73,7 @@ export function renderSettings() {
 
       <div class="pan">
         <h2>Past days</h2>
-        <p class="sub">Same as the lock button on the card.</p>
+        <p class="sub">Stops you from quietly changing old days. Future days can never be marked.</p>
         <label class="row"><input type="checkbox" id="lock" ${s.lockPast ? 'checked' : ''}> Lock past days (only today and the 2 days before can be changed)</label>
       </div>
 

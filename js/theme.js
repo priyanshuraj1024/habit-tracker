@@ -1,5 +1,5 @@
 // Turns the saved settings into CSS variables on the page.
-import { state } from './store.js?v=20261226003717';
+import { state } from './store.js?v=20261226003810';
 
 const valid = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888';
 

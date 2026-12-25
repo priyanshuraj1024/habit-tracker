@@ -1,16 +1,14 @@
 // The tracker card: month tabs, the grid of days, marking boxes.
-import { state, activeHabits, getEntry, setEntry, addHabit, canEdit, updateSettings, ensureYear } from './store.js?v=20261226003717';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad } from './dates.js?v=20261226003717';
-import { markSvg } from './marks.js?v=20261226003717';
-import { toast, esc } from './ui.js?v=20261226003717';
+import { state, activeHabits, getEntry, setEntry, addHabit, canEdit, ensureYear } from './store.js?v=20261226003810';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad } from './dates.js?v=20261226003810';
+import { markSvg } from './marks.js?v=20261226003810';
+import { toast, esc } from './ui.js?v=20261226003810';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };
 
 let root, grid, scrolledFor = '';
 
-const LOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const UNLOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>';
 const BOOK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M8 7h7"/></svg>';
 
 export function mountTracker(el) {
@@ -24,7 +22,6 @@ export function mountTracker(el) {
           <b id="yv"></b>
           <button class="icon-btn" id="yn" aria-label="Next year">›</button>
         </div>
-        <button class="icon-btn lock" id="lock"></button>
         <div class="tabs" id="tabs" role="group" aria-label="Month"></div>
       </div>
       <div class="sheet scroll"><table class="g" id="grid"></table></div>
@@ -37,10 +34,6 @@ export function mountTracker(el) {
   root.querySelector('#yp').onclick = () => go(view.y - 1, view.m);
   root.querySelector('#yn').onclick = () => go(view.y + 1, view.m);
   root.querySelector('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(view.y, +b.dataset.m); };
-  root.querySelector('#lock').onclick = () => {
-    updateSettings({ lockPast: !state.settings.lockPast });
-    toast(state.settings.lockPast ? 'Locked: only today and the 2 days before can be changed' : 'Unlocked: you can change any past day');
-  };
 
   // marking: click = done/clear, right-click or long-press = rest day
   let pressTimer = null, longPressed = false;
@@ -77,7 +70,7 @@ function cellFrom(e, quiet) {
   if (!tr) return null;
   const day = dayStr(view.y, view.m, +td.dataset.d);
   if (!canEdit(day)) {
-    if (!quiet) toast(day > today() ? "That day hasn't happened yet" : 'This day is locked. Tap the lock on the card to unlock past days.');
+    if (!quiet) toast(day > today() ? "That day hasn't happened yet" : 'This day is locked. You can unlock past days in Settings.');
     return null;
   }
   return { habit: tr.dataset.h, day };
@@ -146,10 +139,6 @@ export function renderTracker() {
   root.querySelector('#yv').textContent = y;
   root.querySelector('#tabs').innerHTML = MONTHS.map((n, i) => `<button data-m="${i}" aria-pressed="${i === m}">${n}</button>`).join('');
 
-  const lock = root.querySelector('#lock');
-  lock.innerHTML = (s.lockPast ? LOCK_ICON : UNLOCK_ICON) + `<span>${s.lockPast ? 'Locked' : 'Unlocked'}</span>`;
-  lock.setAttribute('aria-pressed', String(s.lockPast));
-  lock.title = s.lockPast ? 'Only today and the 2 days before can be changed. Tap to unlock.' : 'Any past day can be changed. Tap to lock.';
 
   grid.innerHTML = gridHTML({ y, m, habits, rows: s.rows, live: true, get: (id, d) => getEntry(id, `${ym}-${pad(d)}`)?.status || 0 });
 

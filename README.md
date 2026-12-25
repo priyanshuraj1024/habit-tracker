@@ -27,7 +27,7 @@ supabase/schema.sql database tables and security rules
 ## How it works
 
 - **Marking:** tap a box = done, tap again = clear. Right-click (Mac) or long-press (phone) = rest day, which doesn't break a streak.
-- **Lock:** when locked, only today and the 2 days before can be changed. Unlock from the button on the card or in Settings.
+- **Lock:** when locked, only today and the 2 days before can be changed. Turn it on or off in Settings.
 - **Habits carry over** to every month. Archive a habit to take it off the card but keep its history.
 - **Saving:** changes show instantly and save to Supabase in the background. If you're offline they retry until they get through. You stay signed in on each device until you sign out.
 - **Privacy:** every table uses Row Level Security, so each account can only read and write its own rows.
