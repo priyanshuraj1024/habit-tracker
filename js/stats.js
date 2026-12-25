@@ -1,8 +1,8 @@
 // Stats page: numbers, graphs, the year map and badges, for one habit or all of them.
-import { state, allHabits, getEntry, isDone, inkOf, ensureHistory } from './store.js?v=20261226010006';
-import { MONTHS, MONTHS_LONG, today, addDays, toDate, fromDate, pad } from './dates.js?v=20261226010006';
-import { esc } from './ui.js?v=20261226010006';
-import { weekStartOf, doneInWeek } from './tracker.js?v=20261226010006';
+import { state, allHabits, getEntry, isDone, inkOf, ensureHistory } from './store.js?v=20261226010032';
+import { MONTHS, MONTHS_LONG, today, addDays, toDate, fromDate, pad } from './dates.js?v=20261226010032';
+import { esc } from './ui.js?v=20261226010032';
+import { weekStartOf, doneInWeek } from './tracker.js?v=20261226010032';
 
 const WD_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const view = { y: new Date().getFullYear(), h: 'all' };
@@ -298,10 +298,6 @@ function drawLine() {
   }
   pts.forEach(p => { if (p) g += `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${data.color}" stroke="var(--card)" stroke-width="2"/><circle cx="${p[0]}" cy="${p[1]}" r="14" fill="transparent" data-tip="${MONTHS_LONG[p[5]]}: ${p[2]}% (${p[3]} of ${p[4]})"/>`; });
   el.innerHTML = g;
-  if (y === new Date().getFullYear()) {
-    const box = el.parentElement, todayX = L + Math.floor((toDate(t) - start) / 864e5 / 7) * (c + gp);
-    if (box.scrollWidth > box.clientWidth) box.scrollLeft = Math.max(0, todayX - box.clientWidth + 60);
-  }
 }
 
 /** Year map: one square per day, darker = more done (single hue, light to dark). */

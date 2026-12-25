@@ -2,8 +2,8 @@
 // The UI changes `state` instantly, then the change is saved to Supabase in the background.
 // A copy is cached in localStorage so the card shows immediately when the app opens.
 
-import { getClient, DEMO } from './supabase.js?v=20261226010006';
-import { today } from './dates.js?v=20261226010006';
+import { getClient, DEMO } from './supabase.js?v=20261226010032';
+import { today } from './dates.js?v=20261226010032';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',
