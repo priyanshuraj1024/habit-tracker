@@ -1,0 +1,53 @@
+# Keeps the free Supabase project from pausing.
+# Supabase pauses free projects after about a week with no database activity,
+# so every 3 days this asks the database one tiny question (it returns no rows:
+# the privacy rules hide everyone's data from this anonymous request).
+#
+# GitHub also switches off scheduled jobs in a public repo after 60 days without
+# any commits, so when the repo has been quiet for 45+ days this job makes a tiny
+# commit (keep-awake.txt) to stay switched on.
+name: Keep database awake
+
+on:
+  schedule:
+    - cron: '17 3 */3 * *'   # 03:17 UTC every 3rd day (08:47 in India)
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the database a tiny question
+        run: |
+          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" <<< "$(curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/js/config.js)")
+          KEY=$(curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/js/config.js | grep -o "sb_publishable_[A-Za-z0-9_-]*" | head -1)
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/habits?select=id&limit=1" -H "apikey: $KEY")
+            echo "Attempt $attempt: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "The database didn't answer. It may be paused: open supabase.com and click Resume project."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Keep this scheduled job switched on
+        run: |
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ $(( (now - last) / 86400 )) -ge 45 ]; then
+            date -u +"Last keep-awake commit: %Y-%m-%d %H:%M UTC" > keep-awake.txt
+            git config user.name "keep-awake bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add keep-awake.txt
+            git commit -m "Keep-awake: stay active"
+            git push
+          else
+            echo "Repo had a commit in the last 45 days, nothing to do."
+          fi
