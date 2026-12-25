@@ -1,95 +1,231 @@
-// Settings page. Phase 1: habits, the past-days lock, card basics and account.
-// Themes, colours, lines, box shapes, marks and fonts arrive in Phase 2.
-import { state, allHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings } from './store.js?v=20261226003810';
-import { DEMO } from './supabase.js?v=20261226003810';
-import { signOut } from './auth.js?v=20261226003810';
-import { esc } from './ui.js?v=20261226003810';
+// Settings page: every look-and-feel option, the past-days lock, habits and account.
+// Every change is saved to your account straight away (see updateSettings in store.js),
+// so it is the same next time and on every device.
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226004246';
+import { DEMO } from './supabase.js?v=20261226004246';
+import { signOut } from './auth.js?v=20261226004246';
+import { esc } from './ui.js?v=20261226004246';
+import { PRESETS, COLOR_FIELDS } from './theme.js?v=20261226004246';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226004246';
+import { gridHTML } from './tracker.js?v=20261226004246';
 
-let root, armedDelete = null;
+const NAME_FONTS = ['Caveat', 'Permanent Marker', 'Patrick Hand', 'Kalam', 'Gochi Hand', 'Inter', 'Montserrat', 'Space Mono'];
+const HEAD_FONTS = ['Montserrat', 'Inter', 'Space Mono', 'Permanent Marker', 'Kalam', 'Caveat'];
+// settings that "Reset look" puts back (habits, lock and week start are left alone)
+const LOOK_KEYS = ['theme', 'colors', 'mark', 'pen', 'wobble', 'nameFont', 'nameSize', 'nameCase', 'title', 'weekdays', 'weekends', 'highlightToday', 'rows',
+  'bgStyle', 'lineWidth', 'lineStyle', 'boxShape', 'boxGap', 'rowHeight', 'cardRadius', 'cardShadow', 'cardBorder', 'tabShape', 'headFont', 'inkMode', 'ink'];
+const PX = ['lineWidth', 'cardRadius', 'boxGap', 'rowHeight', 'nameSize'];
+
+let root, armedDelete = null, armedReset = false;
+
+/* ---------- small builders ---------- */
+const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) =>
+  `<button type="button" data-set="${key}" data-val="${v}" aria-pressed="${String(state.settings[key]) === String(v)}">${l}</button>`).join('')}</div>`;
+const range = (key, label, min, max, step) =>
+  `<label class="rng"><span>${label}</span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${step}" value="${state.settings[key]}"><output>${state.settings[key]}${PX.includes(key) ? 'px' : ''}</output></label>`;
+const check = (key, label) => `<label class="row"><input type="checkbox" data-k="${key}" ${state.settings[key] ? 'checked' : ''}> ${label}</label>`;
 
 export function mountSettings(el) {
   root = el;
+  root.innerHTML = `
+    <h1 class="page-title">Settings</h1>
+    <div class="set-layout">
+      <div class="preview-wrap"><div class="card"><div class="band"><div class="ttl" id="pttl"></div><div class="yr"><b>Preview</b></div><div class="tabs" id="ptabs" aria-hidden="true"></div></div><div class="sheet scroll"><table class="g" id="pgrid"></table></div></div></div>
+      <div class="panels" id="spanels"></div>
+    </div>`;
 
   root.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.id === 'add-habit') { const i = root.querySelector('#new-habit'); if (i.value.trim()) { addHabit(i.value); i.value = ''; } return; }
-    if (b.id === 'signout') { signOut(); return; }
+    // option buttons: data-set="key" data-val="value"
+    if (b.dataset.set) {
+      let v = b.dataset.val;
+      if (/^-?\d+(\.\d+)?$/.test(v)) v = +v;
+      return updateSettings({ [b.dataset.set]: v });
+    }
+    if (b.dataset.theme) {
+      const { name, ...colors } = PRESETS[b.dataset.theme];
+      return updateSettings({ theme: b.dataset.theme, colors });
+    }
+    if (b.id === 'reset-look') {
+      if (!armedReset) { armedReset = true; return renderSettings(true); }
+      armedReset = false;
+      const d = structuredClone(DEFAULT_SETTINGS), patch = {};
+      for (const k of LOOK_KEYS) patch[k] = d[k];
+      return updateSettings(patch);
+    }
+    if (b.id === 'add-habit') { const i = root.querySelector('#new-habit'); if (i.value.trim()) { addHabit(i.value); i.value = ''; renderSettings(true); } return; }
+    if (b.id === 'signout') return signOut();
     const row = b.closest('.he'); if (!row) return;
     const id = row.dataset.id, h = state.habits.find(x => x.id === id); if (!h) return;
     if (b.dataset.act === 'up') moveHabit(id, -1);
     if (b.dataset.act === 'down') moveHabit(id, 1);
     if (b.dataset.act === 'archive') updateHabit(id, { archived: !h.archived });
     if (b.dataset.act === 'delete') {
-      if (armedDelete !== id) { armedDelete = id; renderSettings(); return; }
+      if (armedDelete !== id) { armedDelete = id; return renderSettings(true); }
       armedDelete = null; deleteHabit(id);
     }
   });
 
-  root.addEventListener('change', e => {
+  // live changes while dragging a slider or picking a colour
+  root.addEventListener('input', e => {
     const t = e.target;
-    if (t.id === 'lock') return updateSettings({ lockPast: t.checked });
-    if (t.id === 'rows') return updateSettings({ rows: +t.value });
-    if (t.id === 'title') return updateSettings({ title: t.value.trim() || 'Habit tracker' });
-    const row = t.closest('.he'); if (!row) return;
-    const id = row.dataset.id, h = state.habits.find(x => x.id === id); if (!h) return;
-    if (t.dataset.f === 'name') { const v = t.value.trim(); if (v) updateHabit(id, { name: v.slice(0, 60) }); else t.value = h.name; }
-    if (t.dataset.f === 'color') updateHabit(id, { color: t.value });
+    if (t.dataset.color) return updateSettings({ theme: 'custom', colors: { ...state.settings.colors, [t.dataset.color]: t.value } });
+    if (t.dataset.k && t.type === 'range') {
+      t.nextElementSibling.textContent = t.value + (PX.includes(t.dataset.k) ? 'px' : '');
+      return updateSettings({ [t.dataset.k]: +t.value });
+    }
+    if (t.id === 'ink-color') return updateSettings({ ink: t.value, inkMode: 'one' });
+    if (t.dataset.f === 'color') updateHabit(t.closest('.he').dataset.id, { color: t.value });
   });
 
+  root.addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.k && t.type === 'checkbox') return updateSettings({ [t.dataset.k]: t.checked });
+    if (t.dataset.k && t.tagName === 'SELECT') return updateSettings({ [t.dataset.k]: t.value });
+    if (t.id === 'title') return updateSettings({ title: t.value.trim() || 'Habit tracker' });
+    const row = t.closest('.he');
+    if (row && t.dataset.f === 'name') {
+      const h = state.habits.find(x => x.id === row.dataset.id); if (!h) return;
+      const v = t.value.trim(); if (v) updateHabit(h.id, { name: v.slice(0, 60) }); else t.value = h.name;
+    }
+  });
+
+  // when a slider or colour picker is let go, redraw the panels once
+  root.addEventListener('focusout', () => setTimeout(() => { if (!root.contains(document.activeElement)) renderSettings(); }, 0));
   root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'new-habit') root.querySelector('#add-habit').click(); });
 }
 
-export function renderSettings() {
+/** The small card at the top that shows changes as you make them. */
+function renderPreview() {
+  const s = state.settings, now = new Date();
+  root.querySelector('#pttl').textContent = s.title || 'Habit tracker';
+  root.querySelector('#ptabs').innerHTML = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].map((m, i) => `<button tabindex="-1" aria-pressed="${i === 2}">${m}</button>`).join('');
+  const mine = activeHabits().slice(0, 3);
+  const habits = mine.length ? mine : [{ id: 'a', name: 'Read 10 min', color: '#d6403a' }, { id: 'b', name: 'Walk', color: '#2f63d6' }, { id: 'c', name: 'Study 2 hr', color: '#2f9a55' }];
+  const pattern = [[1,1,1,0,1,1,1,1,0,1,1,1,2,1], [1,0,1,1,1,0,0,1,1,1,0,1,1,1], [0,1,1,1,0,1,1,0,1,1,1,1,0,1]];
+  root.querySelector('#pgrid').innerHTML = gridHTML({
+    y: now.getFullYear(), m: now.getMonth(), habits, rows: 3, live: false, days: 14,
+    get: (id, d) => pattern[habits.findIndex(h => h.id === id)]?.[d - 1] || 0,
+  });
+}
+
+/** force = rebuild even if a control has focus */
+export function renderSettings(force) {
   if (!root || root.hidden) return;
-  // don't rebuild while the person is typing in a text box here
+  renderPreview();
+  // while a slider is dragged, a colour picked or text typed, only the preview updates
   const a = document.activeElement;
-  if (a && root.contains(a) && a.matches('input[type=text]')) return;
+  if (!force && a && root.contains(a) && a.matches('input:not([type=checkbox]):not([type=radio]), select')) return;
 
   const s = state.settings, list = allHabits();
-  root.innerHTML = `
-    <h1 class="page-title">Settings</h1>
-    <div class="panels">
-      <div class="pan wide">
-        <h2>Habits</h2>
-        <p class="sub">Habits carry over to every month automatically. Archived habits leave the card but keep their history.</p>
-        <div class="hl">${list.map((h, i) => `
-          <div class="he${h.archived ? ' arch' : ''}" data-id="${esc(h.id)}" style="--hc:${esc(h.color)}">
-            <input type="color" data-f="color" value="${esc(h.color)}" aria-label="Colour for ${esc(h.name)}">
-            <input type="text" data-f="name" value="${esc(h.name)}" maxlength="60" aria-label="Habit name">
-            <div class="acts">
-              <button class="btn sm" data-act="up" ${i ? '' : 'disabled'} aria-label="Move up">↑</button>
-              <button class="btn sm" data-act="down" ${i < list.length - 1 ? '' : 'disabled'} aria-label="Move down">↓</button>
-              <button class="btn sm" data-act="archive">${h.archived ? 'Restore' : 'Archive'}</button>
-              <button class="btn sm danger${armedDelete === h.id ? ' sure' : ''}" data-act="delete">${armedDelete === h.id ? 'Tap again: delete with all its history' : 'Delete'}</button>
-            </div>
-          </div>`).join('') || '<p class="sub">No habits yet.</p>'}
-        </div>
-        <div class="row" style="margin-top:10px">
-          <input type="text" id="new-habit" maxlength="60" placeholder="New habit name" aria-label="New habit name" style="flex:1">
-          <button class="btn primary" id="add-habit">Add habit</button>
-        </div>
-      </div>
+  const keepScroll = scrollY;
+  root.querySelector('#spanels').innerHTML = `
+    <div class="pan wide">
+      <h2>Theme</h2>
+      <p class="sub">Start from a ready-made look, then change anything below. Everything saves to your account automatically.</p>
+      <div class="sw">${Object.entries(PRESETS).map(([k, p]) => `<button class="pre" data-theme="${k}" aria-pressed="${s.theme === k}"><i style="background:${p.desk}"><u style="background:${p.frame}"></u><s style="background:${p.card};box-shadow:inset 0 0 0 2px ${p.accent}"></s></i>${p.name}</button>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><button class="btn sm${armedReset ? ' danger sure' : ''}" id="reset-look">${armedReset ? 'Tap again to reset every look setting' : 'Reset look to default'}</button></div>
+    </div>
 
-      <div class="pan">
-        <h2>Past days</h2>
-        <p class="sub">Stops you from quietly changing old days. Future days can never be marked.</p>
-        <label class="row"><input type="checkbox" id="lock" ${s.lockPast ? 'checked' : ''}> Lock past days (only today and the 2 days before can be changed)</label>
-      </div>
+    <div class="pan">
+      <h2>Colours</h2>
+      <p class="sub">${s.theme === 'custom' ? 'Your own colours.' : 'Changing one makes this your own custom theme.'}</p>
+      <div class="cols">${COLOR_FIELDS.map(([k, l]) => `<label><input type="color" data-color="${k}" value="${esc(s.colors[k])}">${l}</label>`).join('')}</div>
+      <h3>Page background style</h3>
+      ${seg('bgStyle', [['solid', 'Plain'], ['gradient', 'Gradient'], ['dots', 'Dots'], ['grid', 'Grid paper']])}
+    </div>
 
-      <div class="pan">
-        <h2>Card</h2>
-        <p class="sub">More looks (themes, colours, lines, box shapes, marks, fonts) are coming next.</p>
-        <label class="row">Title <input type="text" id="title" maxlength="30" value="${esc(s.title)}" style="flex:1"></label>
-        <label class="row">Rows on the card <input type="number" id="rows" min="3" max="15" value="${s.rows}" style="width:80px;min-height:44px;border-radius:10px;border:1px solid var(--grid);padding:0 10px;background:transparent;color:var(--ink)"></label>
-      </div>
+    <div class="pan">
+      <h2>Lines & boxes</h2>
+      <p class="sub">The grid's lines and the shape of each day's box.</p>
+      <h3>Box shape</h3>
+      <div class="sw">${[['square', 'Square', '0'], ['rounded', 'Rounded', '6px'], ['circle', 'Circle', '50%']].map(([v, l, r]) =>
+        `<button class="opt" data-set="boxShape" data-val="${v}" aria-pressed="${s.boxShape === v}"><span class="shape" style="border-radius:${r}"></span>${l}</button>`).join('')}</div>
+      <h3>Line style</h3>
+      ${seg('lineStyle', [['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted']])}
+      ${range('lineWidth', 'Line thickness', 0, 4, 0.5)}
+      ${range('rowHeight', 'Box height', 24, 56, 2)}
+      ${s.boxShape !== 'square' ? range('boxGap', 'Space between boxes', 0, 10, 1) : ''}
+    </div>
 
-      <div class="pan">
-        <h2>Account</h2>
-        ${DEMO
-          ? '<p class="sub">Demo mode: data is saved in this browser only, because the app isn\'t connected to Supabase yet.</p>'
-          : `<p class="sub">Signed in as <b>${esc(state.user?.email)}</b>. You stay signed in on this device until you sign out.</p>
-             <button class="btn" id="signout">Sign out</button>`}
+    <div class="pan">
+      <h2>Card</h2>
+      <p class="sub">The card's frame, title and month tabs.</p>
+      ${range('cardRadius', 'Corner roundness', 0, 40, 2)}
+      ${check('cardShadow', 'Shadow under the card')}
+      ${check('cardBorder', 'Outline around the card')}
+      <h3>Month tabs</h3>
+      ${seg('tabShape', [['square', 'Labels'], ['round', 'Pills'], ['text', 'Just text']])}
+      <h3>Title</h3>
+      <label class="row"><input type="text" id="title" maxlength="30" value="${esc(s.title)}" aria-label="Card title" style="flex:1"></label>
+      <label class="row">Title font <select data-k="headFont">${HEAD_FONTS.map(f => `<option ${s.headFont === f ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
+    </div>
+
+    <div class="pan">
+      <h2>Marks</h2>
+      <p class="sub">What a finished day looks like.</p>
+      <div class="sw">${MARK_NAMES.map(([k, l]) => `<button class="opt" data-set="mark" data-val="${k}" aria-pressed="${s.mark === k}"><svg viewBox="0 0 20 20" ${k === 'fill' || k === 'hatch' ? 'preserveAspectRatio="none"' : ''}>${MARK_SHAPES[k]}</svg>${l}</button>`).join('')}</div>
+      ${range('pen', 'Pen thickness', 1, 4, 0.2)}
+      ${check('wobble', 'Hand-drawn wobble')}
+      <h3>Ink colour</h3>
+      ${seg('inkMode', [['habit', 'Each habit its own'], ['one', 'One colour for all']])}
+      ${s.inkMode === 'one' ? `<label class="row"><input type="color" id="ink-color" value="${esc(s.ink)}"> Ink colour</label>` : '<p class="msg">Pick each habit\'s colour in Habits below.</p>'}
+    </div>
+
+    <div class="pan">
+      <h2>Habit names</h2>
+      <p class="sub">The handwriting on the left of the card.</p>
+      <div class="sw">${NAME_FONTS.map(f => `<button class="opt f" data-set="nameFont" data-val="${f}" aria-pressed="${s.nameFont === f}" style="font-family:'${f}'">Walk<small>${f}</small></button>`).join('')}</div>
+      ${range('nameSize', 'Size', 14, 30, 1)}
+      <h3>Capitals</h3>
+      ${seg('nameCase', [['upper', 'UPPERCASE'], ['none', 'As typed'], ['title', 'Title Case'], ['lower', 'lowercase']])}
+    </div>
+
+    <div class="pan">
+      <h2>Card layout</h2>
+      <p class="sub">What the grid shows.</p>
+      ${check('weekdays', 'Weekday letters under the dates')}
+      ${check('weekends', 'Shade weekends')}
+      ${check('highlightToday', 'Highlight today')}
+      ${range('rows', 'Rows on the card', 3, 15, 1)}
+      <h3>Weeks start on</h3>
+      ${seg('weekStart', [[1, 'Monday'], [0, 'Sunday']])}
+    </div>
+
+    <div class="pan">
+      <h2>Past days</h2>
+      <p class="sub">Stops you from quietly changing old days. Future days can never be marked.</p>
+      ${check('lockPast', 'Lock past days: only today and the 2 days before can be changed')}
+    </div>
+
+    <div class="pan wide">
+      <h2>Habits</h2>
+      <p class="sub">Habits carry over to every month automatically. Archived habits leave the card but keep their history.</p>
+      <div class="hl">${list.map((h, i) => `
+        <div class="he${h.archived ? ' arch' : ''}" data-id="${esc(h.id)}" style="--hc:${esc(inkOf(h))}">
+          <input type="color" data-f="color" value="${esc(h.color)}" aria-label="Colour for ${esc(h.name)}">
+          <input type="text" data-f="name" value="${esc(h.name)}" maxlength="60" aria-label="Habit name">
+          <div class="acts">
+            <button class="btn sm" data-act="up" ${i ? '' : 'disabled'} aria-label="Move up">↑</button>
+            <button class="btn sm" data-act="down" ${i < list.length - 1 ? '' : 'disabled'} aria-label="Move down">↓</button>
+            <button class="btn sm" data-act="archive">${h.archived ? 'Restore' : 'Archive'}</button>
+            <button class="btn sm danger${armedDelete === h.id ? ' sure' : ''}" data-act="delete">${armedDelete === h.id ? 'Tap again: delete with all its history' : 'Delete'}</button>
+          </div>
+        </div>`).join('') || '<p class="sub">No habits yet.</p>'}
       </div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="new-habit" maxlength="60" placeholder="New habit name" aria-label="New habit name" style="flex:1">
+        <button class="btn primary" id="add-habit">Add habit</button>
+      </div>
+    </div>
+
+    <div class="pan wide">
+      <h2>Account</h2>
+      ${DEMO
+        ? '<p class="sub">Demo mode: data is saved in this browser only.</p>'
+        : `<p class="sub">Signed in as <b>${esc(state.user?.email)}</b>. Your habits and every setting on this page are saved to this account, so they're the same on every device. You stay signed in until you sign out.</p>
+           <button class="btn" id="signout">Sign out</button>`}
     </div>`;
+  if (Math.abs(scrollY - keepScroll) > 2) scrollTo(0, keepScroll);
 }

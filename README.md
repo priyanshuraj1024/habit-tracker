@@ -52,7 +52,7 @@ python3 -m http.server 8000
 ## Roadmap
 
 - [x] Phase 1: sign-in, card, carry-over habits, rest days, past-days lock, study mode button
-- [ ] Phase 2: themes, colours, lines, borders, box shapes, marks, fonts
+- [x] Phase 2: themes, colours, page background, lines, box shapes, card frame, marks, fonts (all saved to your account)
 - [ ] Phase 3: count / timed habits, weekly goals, notes on a day
 - [ ] Phase 4: stats, graphs, year heatmap, badges
 - [ ] Phase 5: study mode (subjects, CAT-1 / CAT-2 / FAT countdowns)

@@ -2,8 +2,8 @@
 // The UI changes `state` instantly, then the change is saved to Supabase in the background.
 // A copy is cached in localStorage so the card shows immediately when the app opens.
 
-import { getClient, DEMO } from './supabase.js?v=20261226003810';
-import { today } from './dates.js?v=20261226003810';
+import { getClient, DEMO } from './supabase.js?v=20261226004246';
+import { today } from './dates.js?v=20261226004246';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',
@@ -20,7 +20,25 @@ export const DEFAULT_SETTINGS = {
   highlightToday: true,
   rows: 8,
   lockPast: true,   // when on, only today and the 2 days before it can be changed
+  // Phase 2: look & feel
+  bgStyle: 'solid',        // solid | gradient | dots | grid
+  lineWidth: 1,            // grid line thickness in px
+  lineStyle: 'solid',      // solid | dashed | dotted
+  boxShape: 'square',      // square | rounded | circle
+  boxGap: 3,               // space between boxes (rounded/circle only)
+  rowHeight: 34,
+  cardRadius: 18,
+  cardShadow: true,
+  cardBorder: false,
+  tabShape: 'square',      // square | round | text
+  headFont: 'Montserrat',
+  inkMode: 'habit',        // habit = each habit its own colour, one = single colour
+  ink: '#d6403a',
+  weekStart: 1,
 };
+
+/** The colour a habit is drawn in, depending on the ink setting. */
+export const inkOf = h => state.settings.inkMode === 'one' ? state.settings.ink : h.color;
 
 export const HABIT_COLORS = ['#d6403a', '#2f63d6', '#2f9a55', '#7b4bd6', '#e07a1f', '#1a9aa0', '#d6438f', '#222222'];
 

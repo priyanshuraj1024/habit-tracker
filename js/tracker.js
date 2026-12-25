@@ -1,8 +1,8 @@
 // The tracker card: month tabs, the grid of days, marking boxes.
-import { state, activeHabits, getEntry, setEntry, addHabit, canEdit, ensureYear } from './store.js?v=20261226003810';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad } from './dates.js?v=20261226003810';
-import { markSvg } from './marks.js?v=20261226003810';
-import { toast, esc } from './ui.js?v=20261226003810';
+import { state, activeHabits, getEntry, setEntry, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226004246';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad } from './dates.js?v=20261226004246';
+import { markSvg } from './marks.js?v=20261226004246';
+import { toast, esc } from './ui.js?v=20261226004246';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };
@@ -117,7 +117,7 @@ export function gridHTML({ y, m, habits, get, rows, live, days }) {
       if (st === 1) count++;
       cells += `<td class="c${c.we ? ' we' : ''}${c.td ? ' td' : ''}${c.ro ? ' ro' : ''}${c.fu && live ? ' fu' : ''}" data-d="${d}">${st ? markSvg(st, x.id + d, s.mark, s.wobble) : ''}</td>`;
     }
-    h += `<tr data-h="${esc(x.id)}" style="--hc:${esc(x.color)}"><th class="nm" scope="row"><span class="hname">${esc(x.name)}</span></th>${cells}<td class="tot">${count || ''}</td></tr>`;
+    h += `<tr data-h="${esc(x.id)}" style="--hc:${esc(inkOf(x))}"><th class="nm" scope="row"><span class="hname">${esc(x.name)}</span></th>${cells}<td class="tot">${count || ''}</td></tr>`;
   }
 
   const blanks = Math.max(live ? 1 : 0, rows - habits.length);
@@ -163,6 +163,6 @@ export function renderTracker() {
       if (st === 1) done++; else if (st === 2) rest++;
     }
     const possible = last - rest, pct = possible ? Math.round(done / possible * 100) : 0;
-    return `<div class="ms" style="--hc:${esc(h.color)}"><b>${done}<small> / ${possible}</small></b><span>${esc(h.name)} · ${pct}% in ${MONTHS[m]}</span></div>`;
+    return `<div class="ms" style="--hc:${esc(inkOf(h))}"><b>${done}<small> / ${possible}</small></b><span>${esc(h.name)} · ${pct}% in ${MONTHS[m]}</span></div>`;
   }).join('');
 }
