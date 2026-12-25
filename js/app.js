@@ -1,14 +1,15 @@
 // Starts the app: checks sign-in, loads data, switches between pages.
-import { DEMO, getClient } from './supabase.js?v=20261226005712';
-import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js?v=20261226005712';
-import { applyTheme } from './theme.js?v=20261226005712';
-import { showAuth, hideAuth } from './auth.js?v=20261226005712';
-import { mountTracker, renderTracker } from './tracker.js?v=20261226005712';
-import { mountSettings, renderSettings } from './settings.js?v=20261226005712';
-import { renderStudy } from './study.js?v=20261226005712';
+import { DEMO, getClient } from './supabase.js?v=20261226010006';
+import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js?v=20261226010006';
+import { applyTheme } from './theme.js?v=20261226010006';
+import { showAuth, hideAuth } from './auth.js?v=20261226010006';
+import { mountTracker, renderTracker } from './tracker.js?v=20261226010006';
+import { mountSettings, renderSettings } from './settings.js?v=20261226010006';
+import { renderStudy } from './study.js?v=20261226010006';
+import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261226010006';
 
 const $ = s => document.querySelector(s);
-const VIEWS = ['tracker', 'settings', 'study'];
+const VIEWS = ['tracker', 'stats', 'settings', 'study'];
 let view = 'tracker', started = false;
 
 /* ---------- save status pill ---------- */
@@ -32,6 +33,7 @@ function render() {
   applyTheme();
   if (view === 'tracker') renderTracker();
   if (view === 'settings') renderSettings();
+  if (view === 'stats') renderStats();
   if (view === 'study') renderStudy($('#view-study'));
 }
 
@@ -42,6 +44,12 @@ async function openApp(user) {
     started = true;
     mountTracker($('#view-tracker'));
     mountSettings($('#view-settings'));
+    mountStats($('#view-stats'));
+    // tap a habit's name on the card to see its stats
+    $('#view-tracker').addEventListener('click', e => {
+      const n = e.target.closest('.hname'), id = n?.closest('[data-h]')?.dataset.h;
+      if (id) { openStatsFor(id); location.hash = 'stats'; }
+    });
     onChange(render);
     addEventListener('hashchange', route);
     // coming back to the app (e.g. after using it on your phone) pulls the latest data

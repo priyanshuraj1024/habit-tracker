@@ -2,8 +2,8 @@
 // The UI changes `state` instantly, then the change is saved to Supabase in the background.
 // A copy is cached in localStorage so the card shows immediately when the app opens.
 
-import { getClient, DEMO } from './supabase.js?v=20261226005712';
-import { today } from './dates.js?v=20261226005712';
+import { getClient, DEMO } from './supabase.js?v=20261226010006';
+import { today } from './dates.js?v=20261226010006';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',
@@ -183,6 +183,14 @@ export async function ensureYear(y, force = false) {
   state.loadedYears.add(y);
   saveCache();
   emit();
+}
+
+/** Load every year from the oldest habit up to now (stats need the whole history for streaks). */
+export async function ensureHistory() {
+  const now = new Date().getFullYear();
+  let first = now - 1; // always include last year, in case past days were filled in
+  for (const h of state.habits) { const y = +String(h.created_on || '').slice(0, 4); if (y && y < first) first = y; }
+  for (let y = now; y >= first; y--) await ensureYear(y);
 }
 
 /** Re-fetch everything (used when the app comes back to the foreground on another device). */

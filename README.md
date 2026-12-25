@@ -16,6 +16,7 @@ js/auth.js          sign in / create account / reset password screens
 js/store.js         all data: habits, marks, settings, saving to Supabase
 js/tracker.js       the card: month tabs, grid, marking boxes, the lock
 js/settings.js      the settings page
+js/stats.js         stats page: numbers, graphs, year map, badges
 js/study.js         study mode page
 js/marks.js         the cross / tick / sketch drawings
 js/theme.js         turns settings into CSS variables
@@ -58,6 +59,6 @@ python3 -m http.server 8000
 - [x] Phase 1: sign-in, card, carry-over habits, rest days, past-days lock, study mode button
 - [x] Phase 2: themes, colours, page background, lines, box shapes, card frame, marks, fonts (all saved to your account)
 - [x] Phase 3: count / timed habits, weekly goals, notes on a day
-- [ ] Phase 4: stats, graphs, year heatmap, badges
+- [x] Phase 4: stats (per habit and combined), year map, monthly and weekday graphs, quick facts, badges
 - [ ] Phase 5: study mode (subjects, CAT-1 / CAT-2 / FAT countdowns)
 - [ ] Phase 6: install as an app, open-app nudges, printable card

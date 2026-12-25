@@ -1,8 +1,8 @@
 // The tracker card: month tabs, the grid of days, marking boxes, notes.
-import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226005712';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261226005712';
-import { markSvg } from './marks.js?v=20261226005712';
-import { toast, esc, popover, closePopover } from './ui.js?v=20261226005712';
+import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226010006';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261226010006';
+import { markSvg } from './marks.js?v=20261226010006';
+import { toast, esc, popover, closePopover } from './ui.js?v=20261226010006';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };
@@ -227,7 +227,7 @@ function gridColsHTML({ y, m, habits, get, live, days }) {
   const addCol = live && habits.length < 12;
   let h = `<colgroup><col class="cd">${habits.map(() => '<col>').join('')}${live ? '<col class="cnote">' : ''}${addCol ? '<col class="cadd">' : ''}</colgroup>`;
   h += `<thead><tr><th class="hn" scope="col">Date</th>${habits.map(x =>
-    `<th class="hh" scope="col" style="--hc:${esc(inkOf(x))}"><span class="hname">${esc(x.name)}</span>${live ? habitTags(x) : ''}</th>`).join('')}${live ? '<th class="hh nlabel" scope="col">Notes</th>' : ''}${addCol ? '<th class="hh"><button class="add" id="addb">+ Add</button></th>' : ''}</tr></thead><tbody>`;
+    `<th class="hh" scope="col" data-h="${esc(x.id)}" style="--hc:${esc(inkOf(x))}"><span class="hname">${esc(x.name)}</span>${live ? habitTags(x) : ''}</th>`).join('')}${live ? '<th class="hh nlabel" scope="col">Notes</th>' : ''}${addCol ? '<th class="hh"><button class="add" id="addb">+ Add</button></th>' : ''}</tr></thead><tbody>`;
   const counts = habits.map(() => 0);
   for (let d = 1; d <= n; d++) {
     const wd = new Date(y, m, d).getDay(), ds = dayStr(y, m, d);

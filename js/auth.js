@@ -1,6 +1,6 @@
 // Sign in, create account, forgot password.
-import { getClient, DEMO } from './supabase.js?v=20261226005712';
-import { esc } from './ui.js?v=20261226005712';
+import { getClient, DEMO } from './supabase.js?v=20261226010006';
+import { esc } from './ui.js?v=20261226010006';
 
 let el;
 
