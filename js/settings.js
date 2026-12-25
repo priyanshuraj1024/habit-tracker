@@ -1,13 +1,13 @@
 // Settings page: every look-and-feel option, the past-days lock, habits and account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226011511';
-import { DEMO } from './supabase.js?v=20261226011511';
-import { signOut } from './auth.js?v=20261226011511';
-import { esc } from './ui.js?v=20261226011511';
-import { PRESETS, COLOR_FIELDS, loadAllFonts } from './theme.js?v=20261226011511';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226011511';
-import { gridHTML } from './tracker.js?v=20261226011511';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226011833';
+import { DEMO } from './supabase.js?v=20261226011833';
+import { signOut } from './auth.js?v=20261226011833';
+import { esc } from './ui.js?v=20261226011833';
+import { PRESETS, COLOR_FIELDS, loadAllFonts } from './theme.js?v=20261226011833';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226011833';
+import { gridHTML } from './tracker.js?v=20261226011833';
 
 const NAME_FONTS = ['Caveat', 'Permanent Marker', 'Patrick Hand', 'Kalam', 'Gochi Hand', 'Inter', 'Montserrat', 'Space Mono'];
 const HEAD_FONTS = ['Montserrat', 'Inter', 'Space Mono', 'Permanent Marker', 'Kalam', 'Caveat'];

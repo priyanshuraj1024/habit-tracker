@@ -363,3 +363,8 @@ table.st td.hn { font-family: var(--nf); font-size: calc(var(--ns) * .9); text-t
   .print-blank td.c svg, .print-blank td.c .part, .print-blank td.tot { visibility: hidden; }
   .print-blank th.td, .print-blank td.td { background: none !important; box-shadow: none !important; color: inherit !important; }
 }
+
+/* Continue with Google */
+.auth .btn.google { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; background: #fff; color: #1f1f1f; border: 1px solid #c7c7c7; font-size: 15px; }
+.auth .or { display: flex; align-items: center; gap: 10px; font-size: 12px; opacity: .6; }
+.auth .or::before, .auth .or::after { content: ''; flex: 1; height: 1px; background: var(--grid); }
