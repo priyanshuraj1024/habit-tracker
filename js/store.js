@@ -2,8 +2,8 @@
 // The UI changes `state` instantly, then the change is saved to Supabase in the background.
 // A copy is cached in localStorage so the card shows immediately when the app opens.
 
-import { getClient, DEMO } from './supabase.js?v=20261226010921';
-import { today } from './dates.js?v=20261226010921';
+import { getClient, DEMO } from './supabase.js?v=20261226011511';
+import { today } from './dates.js?v=20261226011511';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',
@@ -36,7 +36,9 @@ export const DEFAULT_SETTINGS = {
   ink: '#d6403a',
   weekStart: 1,
   studyTerm: null,         // which study-mode term is open
-  layout: 'rows',          // rows = habits down the side, cols = habits across the top (dates go down)
+  layout: 'rows',
+  nudge: true,             // banner when habits are still unmarked today
+  appBadge: true,          // number on the installed app's icon          // rows = habits down the side, cols = habits across the top (dates go down)
 };
 
 /** The colour a habit is drawn in, depending on the ink setting. */
@@ -99,10 +101,16 @@ const pending = new Map(); // key -> async fn
 const running = new Set();
 let retryTimer = null;
 
+const unsavedKey = () => cacheKey() + '.unsaved';
+function rememberUnsaved() {
+  try { localStorage.setItem(unsavedKey(), JSON.stringify([...new Set([...pending.keys(), ...running])].filter(k => !k.startsWith('x:')))); } catch {}
+}
+
 function queue(key, fn) {
   saveCache();
   if (DEMO) return;
   pending.set(key, fn);
+  rememberUnsaved();
   statusFn('saving');
   pump(key);
 }
@@ -125,6 +133,7 @@ async function pump(key) {
     running.delete(key);
   }
   if (pending.has(key) && !retryTimer) pump(key);
+  rememberUnsaved();
   if (!pending.size && !running.size) statusFn('saved');
 }
 addEventListener('online', () => [...pending.keys()].forEach(pump));
@@ -136,11 +145,45 @@ export const saveLater = (key, fn) => queue(key, fn);
 export { emit as notifyChange };
 
 /* ---------- loading ---------- */
+/** Re-send changes that were made offline and never reached the cloud (the app was closed before it could save). */
+function resendUnsaved() {
+  let keys = [];
+  try { keys = JSON.parse(localStorage.getItem(unsavedKey()) || '[]'); } catch {}
+  for (const k of keys) {
+    if (k === 'settings') { const data = structuredClone(state.settings); queue(k, async () => (await getClient()).from('settings').upsert({ data, updated_at: new Date().toISOString() })); }
+    else if (k.startsWith('h:')) {
+      const id = k.slice(2), h = state.habits.find(x => x.id === id);
+      queue(k, async () => h ? (await getClient()).from('habits').upsert(habitRow(h)) : (await getClient()).from('habits').delete().eq('id', id));
+    } else if (k.startsWith('e:')) {
+      const [hid, day] = k.slice(2).split('|'), e = state.entries.get(`${hid}|${day}`);
+      queue(k, async () => e
+        ? (await getClient()).from('entries').upsert({ habit_id: hid, day, status: e.status, amount: e.amount ?? null, updated_at: new Date().toISOString() })
+        : (await getClient()).from('entries').delete().eq('habit_id', hid).eq('day', day));
+    } else if (k.startsWith('n:')) {
+      const day = k.slice(2), note = state.notes.get(day);
+      queue(k, async () => note ? (await getClient()).from('day_notes').upsert({ day, note }) : (await getClient()).from('day_notes').delete().eq('day', day));
+    }
+  }
+  return keys.length;
+}
+
+/** Wait (up to ms) until everything queued has been saved. */
+function whenSaved(ms) {
+  return new Promise(res => {
+    const t0 = Date.now(), tick = () => (!pending.size && !running.size) || Date.now() - t0 > ms ? res() : setTimeout(tick, 150);
+    tick();
+  });
+}
+
 export async function load(user) {
   state.user = user;
   state.loadedYears = new Set();
   if (loadCache()) emit();
   if (DEMO) { emit(); return; }
+
+  // first push anything saved offline last time, so the cloud copy below includes it
+  if (resendUnsaved()) await whenSaved(8000);
+  if (pending.size || running.size) { statusFn('offline'); return; } // still offline: keep working from this device's copy
 
   const sb = await getClient();
   const [s, h] = await Promise.all([

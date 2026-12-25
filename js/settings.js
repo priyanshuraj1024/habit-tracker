@@ -1,13 +1,13 @@
 // Settings page: every look-and-feel option, the past-days lock, habits and account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226010921';
-import { DEMO } from './supabase.js?v=20261226010921';
-import { signOut } from './auth.js?v=20261226010921';
-import { esc } from './ui.js?v=20261226010921';
-import { PRESETS, COLOR_FIELDS } from './theme.js?v=20261226010921';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226010921';
-import { gridHTML } from './tracker.js?v=20261226010921';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226011511';
+import { DEMO } from './supabase.js?v=20261226011511';
+import { signOut } from './auth.js?v=20261226011511';
+import { esc } from './ui.js?v=20261226011511';
+import { PRESETS, COLOR_FIELDS, loadAllFonts } from './theme.js?v=20261226011511';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226011511';
+import { gridHTML } from './tracker.js?v=20261226011511';
 
 const NAME_FONTS = ['Caveat', 'Permanent Marker', 'Patrick Hand', 'Kalam', 'Gochi Hand', 'Inter', 'Montserrat', 'Space Mono'];
 const HEAD_FONTS = ['Montserrat', 'Inter', 'Space Mono', 'Permanent Marker', 'Kalam', 'Caveat'];
@@ -18,6 +18,22 @@ const PX = ['lineWidth', 'cardRadius', 'boxGap', 'rowHeight', 'nameSize'];
 
 let root, armedDelete = null, armedReset = false;
 
+/* ---------- install help, per device ---------- */
+function installHelp() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) return '<p class="sub">✓ Installed. You\'re using the app version.</p>';
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const safariMac = /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Brave/.test(ua) && !ios;
+  const android = /Android/.test(ua);
+  let how;
+  if (window.installPrompt) how = '<button class="btn primary" id="install">Install Habit tracker</button>';
+  else if (ios) how = 'In Safari, tap the <b>Share</b> button, then <b>Add to Home Screen</b>.';
+  else if (safariMac) how = 'In Safari\'s menu bar, choose <b>File → Add to Dock</b>.';
+  else if (android) how = 'Open your browser\'s <b>⋮</b> menu and tap <b>Install app</b> or <b>Add to Home screen</b>.';
+  else how = 'Click the <b>install</b> icon at the right end of the address bar, or open the browser menu and choose <b>Install Habit tracker</b> (in Brave: <b>☰ → Save and share → Install page as app</b>).';
+  return `<p class="sub">Install it to open from your Dock or home screen like a normal app, in its own window, and it keeps working offline. Changes made offline save when you're back online.</p><div class="row">${how}</div>`;
+}
+
 /* ---------- small builders ---------- */
 const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) =>
   `<button type="button" data-set="${key}" data-val="${v}" aria-pressed="${String(state.settings[key]) === String(v)}">${l}</button>`).join('')}</div>`;
@@ -27,6 +43,10 @@ const check = (key, label) => `<label class="row"><input type="checkbox" data-k=
 
 export function mountSettings(el) {
   root = el;
+  root.addEventListener('focusin', loadAllFonts, { once: true });
+  addEventListener('hashchange', () => { if (location.hash === '#settings') loadAllFonts(); });
+  if (location.hash === '#settings') loadAllFonts();
+  document.addEventListener('installable', () => renderSettings(true));
   root.innerHTML = `
     <h1 class="page-title">Settings</h1>
     <div class="set-layout">
@@ -56,6 +76,7 @@ export function mountSettings(el) {
     }
     if (b.id === 'add-habit') { const i = root.querySelector('#new-habit'); if (i.value.trim()) { addHabit(i.value); i.value = ''; renderSettings(true); } return; }
     if (b.id === 'signout') return signOut();
+    if (b.id === 'install' && window.installPrompt) { window.installPrompt.prompt(); window.installPrompt.userChoice.finally(() => { window.installPrompt = null; renderSettings(true); }); return; }
     const row = b.closest('.he'); if (!row) return;
     const id = row.dataset.id, h = state.habits.find(x => x.id === id); if (!h) return;
     if (b.dataset.act === 'up') moveHabit(id, -1);
@@ -246,6 +267,13 @@ export function renderSettings(force) {
         <input type="text" id="new-habit" maxlength="60" placeholder="New habit name" aria-label="New habit name" style="flex:1">
         <button class="btn primary" id="add-habit">Add habit</button>
       </div>
+    </div>
+
+    <div class="pan wide">
+      <h2>App</h2>
+      ${installHelp()}
+      ${check('nudge', 'Show which habits are still unmarked today (at the top of the tracker)')}
+      ${check('appBadge', 'Show that number on the app icon (installed app, where supported)')}
     </div>
 
     <div class="pan wide">

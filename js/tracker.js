@@ -1,8 +1,8 @@
 // The tracker card: month tabs, the grid of days, marking boxes, notes.
-import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226010921';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261226010921';
-import { markSvg } from './marks.js?v=20261226010921';
-import { toast, esc, popover, closePopover } from './ui.js?v=20261226010921';
+import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226011511';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261226011511';
+import { markSvg } from './marks.js?v=20261226011511';
+import { toast, esc, popover, closePopover } from './ui.js?v=20261226011511';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };
@@ -10,6 +10,7 @@ const view = { y: now.getFullYear(), m: now.getMonth() };
 let root, grid, scrolledFor = '';
 
 const BOOK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M8 7h7"/></svg>';
+const PRINT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>';
 const NOTE_ICON = '<svg viewBox="0 0 20 20" aria-label="has a note"><path d="M5 4h10v9l-3 3H5z" fill="currentColor" stroke="none" opacity=".85"/><path d="M12 16v-3h3" stroke="var(--card)" stroke-width="1.4" fill="none"/></svg>';
 
 /* ---------- formatting for count / time habits ---------- */
@@ -51,6 +52,7 @@ export function doneInWeek(h, ws) {
 export function mountTracker(el) {
   root = el;
   root.innerHTML = `
+    <div class="nudge" id="nudge" hidden></div>
     <div class="card">
       <div class="band">
         <div class="ttl" id="ttl"></div>
@@ -65,12 +67,16 @@ export function mountTracker(el) {
     </div>
     <p class="hint" id="hint"></p>
     <div class="month-sum" id="msum"></div>
-    <div class="bottom-bar"><a class="study-btn" href="#study">${BOOK_ICON} Study mode</a></div>`;
+    <div class="bottom-bar"><a class="study-btn" href="#study">${BOOK_ICON} Study mode</a><button class="study-btn" id="print-btn">${PRINT_ICON} Print card</button></div>`;
 
   grid = root.querySelector('#grid');
   root.querySelector('#yp').onclick = () => go(view.y - 1, view.m);
   root.querySelector('#yn').onclick = () => go(view.y + 1, view.m);
   root.querySelector('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(view.y, +b.dataset.m); };
+  root.querySelector('#print-btn').onclick = e => openPrint(e.currentTarget);
+  root.querySelector('#nudge').onclick = e => {
+    if (e.target.closest('[data-dismiss]')) { try { localStorage.setItem('ht.nudge', today()); } catch {} renderNudge(); }
+  };
 
   // marking: click = done/clear (or open the amount box), right-click or long-press = rest day
   let pressTimer = null, longPressed = false;
@@ -187,6 +193,43 @@ function openNote(td) {
   });
 }
 
+/** Print this month's card: with your marks, or blank to fill in by hand. */
+function openPrint(btn) {
+  const pop = popover(btn, `
+    <div class="pop-h"><b>Print card</b><span>${MONTHS[view.m]} ${view.y}</span></div>
+    <button class="btn" data-p="marks">This month with my marks</button>
+    <button class="btn" data-p="blank">Blank card to fill in by hand</button>
+    <p class="msg">Prints in landscape. In the print window you can also choose "Save as PDF".</p>`);
+  pop.el.addEventListener('click', e => {
+    const b = e.target.closest('[data-p]'); if (!b) return;
+    pop.close();
+    document.body.classList.toggle('print-blank', b.dataset.p === 'blank');
+    setTimeout(() => { print(); document.body.classList.remove('print-blank'); }, 50);
+  });
+}
+
+/** Habits not marked yet today (daily ones, and weekly ones still short of this week's goal). */
+export function unmarkedToday() {
+  const t = today();
+  return activeHabits().filter(h => {
+    if (getEntry(h.id, t)) return false;
+    if (+h.per_week) return doneInWeek(h, weekStartOf(t)) < +h.per_week;
+    return true;
+  });
+}
+
+function renderNudge() {
+  const el = root.querySelector('#nudge'), left = unmarkedToday();
+  let dismissed = '';
+  try { dismissed = localStorage.getItem('ht.nudge'); } catch {}
+  // number on the installed app's icon
+  try { if (state.settings.appBadge && left.length) navigator.setAppBadge?.(left.length); else navigator.clearAppBadge?.(); } catch {}
+  if (!state.settings.nudge || !left.length || dismissed === today() || !activeHabits().length) { el.hidden = true; return; }
+  const names = left.slice(0, 4).map(h => `<b style="color:${esc(inkOf(h))}">${esc(h.name)}</b>`).join(', ') + (left.length > 4 ? ` and ${left.length - 4} more` : '');
+  el.innerHTML = `<span>${left.length === 1 ? '1 habit' : left.length + ' habits'} still to mark today: ${names}</span><button class="icon-btn" data-dismiss aria-label="Hide for today">×</button>`;
+  el.hidden = false;
+}
+
 function startAdd() {
   const th = grid.querySelector('#addb').parentElement;
   th.innerHTML = '<input id="newh" maxlength="60" placeholder="New habit…" aria-label="New habit name" autocomplete="off">';
@@ -295,6 +338,7 @@ export function renderTracker() {
   const { y, m } = view, s = state.settings, ym = `${y}-${pad(m + 1)}`;
   const habits = activeHabits();
 
+  renderNudge();
   root.querySelector('#ttl').textContent = s.title || 'Habit tracker';
   root.querySelector('#yv').textContent = y;
   root.querySelector('#tabs').innerHTML = MONTHS.map((n, i) => `<button data-m="${i}" aria-pressed="${i === m}">${n}</button>`).join('');

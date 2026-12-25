@@ -21,6 +21,9 @@ js/study.js         study mode page
 js/marks.js         the cross / tick / sketch drawings
 js/theme.js         turns settings into CSS variables
 js/dates.js         date helpers
+sw.js               offline support (service worker)
+manifest.webmanifest  app name and icons for installing
+tools/release.py    stamps a new version on file links before each push
 js/config.js        Supabase project URL + anon key
 supabase/schema.sql database tables and security rules
 ```
@@ -61,4 +64,4 @@ python3 -m http.server 8000
 - [x] Phase 3: count / timed habits, weekly goals, notes on a day
 - [x] Phase 4: stats (per habit and combined), year map, monthly and weekday graphs, quick facts, badges
 - [x] Phase 5: study mode (terms, subjects, exam dates and scores, countdowns, modules, study-time log)
-- [ ] Phase 6: install as an app, open-app nudges, printable card
+- [x] Phase 6: install as an app (works offline), unmarked-today nudge + app icon count, printable card, fonts loaded on demand

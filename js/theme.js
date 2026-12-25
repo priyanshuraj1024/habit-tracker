@@ -1,5 +1,5 @@
 // Turns the saved settings into the page's look (CSS variables + a few data attributes).
-import { state } from './store.js?v=20261226010921';
+import { state } from './store.js?v=20261226011511';
 
 const valid = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888';
 const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
@@ -28,12 +28,27 @@ export const COLOR_FIELDS = [
   ['grid', 'Grid lines'], ['accent', 'Highlight (today, month)'], ['tab', 'Month tabs'],
 ];
 
+const FONT_URL = {
+  'Caveat': 'Caveat:wght@600;700', 'Permanent Marker': 'Permanent+Marker', 'Patrick Hand': 'Patrick+Hand', 'Kalam': 'Kalam:wght@700',
+  'Gochi Hand': 'Gochi+Hand', 'Inter': 'Inter:wght@400;600;700', 'Montserrat': 'Montserrat:wght@600;700;800', 'Space Mono': 'Space+Mono:wght@700',
+};
+/** Load Google Fonts on demand (one <link> per id). */
+export function loadFonts(id, families) {
+  const fams = [...new Set(families)].filter(f => FONT_URL[f]);
+  const href = 'https://fonts.googleapis.com/css2?' + fams.map(f => 'family=' + FONT_URL[f]).join('&') + '&display=swap';
+  let link = document.getElementById(id);
+  if (!link) { link = document.createElement('link'); link.id = id; link.rel = 'stylesheet'; document.head.append(link); }
+  if (link.href !== href) link.href = href;
+}
+export const loadAllFonts = () => loadFonts('fonts-all', Object.keys(FONT_URL));
+
 export function applyTheme() {
   const s = state.settings, c = s.colors, el = document.documentElement, r = el.style;
   for (const [k] of COLOR_FIELDS) r.setProperty('--' + k, valid(c[k]));
   r.setProperty('--tabink', brightness(c.tab) > 140 ? '#1a1a1a' : '#ffffff');
   r.setProperty('--accentink', brightness(c.accent) > 140 ? '#111111' : '#ffffff');
   r.setProperty('--onDesk', brightness(c.desk) > 150 ? '#1a1a1a' : '#ffffff');
+  loadFonts('fonts-used', [s.nameFont, s.headFont]);
   r.setProperty('--nf', `'${s.nameFont}', cursive`);
   r.setProperty('--hf', `'${s.headFont}', sans-serif`);
   r.setProperty('--ns', num(s.nameSize, 12, 34, 22) + 'px');

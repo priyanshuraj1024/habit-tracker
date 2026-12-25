@@ -341,3 +341,25 @@ table.st td.hn { font-family: var(--nf); font-size: calc(var(--ns) * .9); text-t
 .md input[type=checkbox] { accent-color: var(--hc); }
 .md:has(input:checked) input[type=text] { text-decoration: line-through; opacity: .6; }
 .subj-acts { margin-top: 10px; border-top: 1px solid color-mix(in srgb, var(--grid) 30%, transparent); padding-top: 8px; }
+
+/* ============ Phase 6: nudge, print ============ */
+.nudge { display: flex; align-items: center; gap: 12px; justify-content: space-between; background: var(--card); color: var(--ink); border-radius: 12px; padding: 10px 10px 10px 16px; margin-bottom: 12px; font-size: 14px; border-left: 5px solid var(--accent); }
+.nudge b { font-family: var(--nf); font-size: calc(var(--ns) * .8); text-transform: var(--nc); }
+.nudge .icon-btn { color: var(--ink); border-color: color-mix(in srgb, var(--grid) 60%, transparent); flex: none; }
+.bottom-bar { gap: 10px; flex-wrap: wrap; }
+.pop > .btn { width: 100%; text-align: left; }
+
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { background: #fff !important; padding: 0; }
+  .top, .nudge, .hint, .month-sum, .bottom-bar, .toast, .pop, .tip, #view-stats, #view-settings, #view-study, .yr button, tr.notes { display: none !important; }
+  main { padding: 0; max-width: none; }
+  .card { box-shadow: none !important; break-inside: avoid; }
+  .sheet { overflow: visible !important; padding: 10px 12px 14px; }
+  table.g { min-width: 0 !important; }
+  td.ro, td.fu { background-image: none !important; opacity: 1 !important; }
+  tr.blank .add { visibility: hidden; }
+  .print-blank td.c svg, .print-blank td.c .part, .print-blank td.tot { visibility: hidden; }
+  .print-blank th.td, .print-blank td.td { background: none !important; box-shadow: none !important; color: inherit !important; }
+}

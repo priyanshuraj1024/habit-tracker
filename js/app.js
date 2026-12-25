@@ -1,12 +1,12 @@
 // Starts the app: checks sign-in, loads data, switches between pages.
-import { DEMO, getClient } from './supabase.js?v=20261226010921';
-import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js?v=20261226010921';
-import { applyTheme } from './theme.js?v=20261226010921';
-import { showAuth, hideAuth } from './auth.js?v=20261226010921';
-import { mountTracker, renderTracker } from './tracker.js?v=20261226010921';
-import { mountSettings, renderSettings } from './settings.js?v=20261226010921';
-import { mountStudy, renderStudy, resetStudy } from './study.js?v=20261226010921';
-import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261226010921';
+import { DEMO, getClient } from './supabase.js?v=20261226011511';
+import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js?v=20261226011511';
+import { applyTheme } from './theme.js?v=20261226011511';
+import { showAuth, hideAuth } from './auth.js?v=20261226011511';
+import { mountTracker, renderTracker } from './tracker.js?v=20261226011511';
+import { mountSettings, renderSettings } from './settings.js?v=20261226011511';
+import { mountStudy, renderStudy, resetStudy } from './study.js?v=20261226011511';
+import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261226011511';
 
 const $ = s => document.querySelector(s);
 const VIEWS = ['tracker', 'stats', 'settings', 'study'];
@@ -68,6 +68,16 @@ function closeApp() {
   $('#app').hidden = true;
   showAuth('signin');
 }
+
+/* ---------- install as an app + offline support ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+// Chrome / Brave / Edge offer their own install prompt; keep it for the button in Settings
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.installPrompt = e; document.dispatchEvent(new Event('installable')); });
+addEventListener('appinstalled', () => { window.installPrompt = null; document.dispatchEvent(new Event('installable')); });
+// back online: send anything waiting and pull the latest
+addEventListener('online', () => setTimeout(refresh, 1500));
 
 /* ---------- start ---------- */
 (async function start() {
