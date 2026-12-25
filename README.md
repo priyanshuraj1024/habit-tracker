@@ -28,6 +28,9 @@ supabase/schema.sql database tables and security rules
 
 - **Marking:** tap a box = done, tap again = clear. Right-click (Mac) or long-press (phone) = rest day, which doesn't break a streak.
 - **Lock:** when locked, only today and the 2 days before can be changed. Turn it on or off in Settings.
+- **Habit types:** tick (done / not), count (e.g. 8 glasses) or time (e.g. study 120 min). Count and time habits count as done when the goal is reached; partial days show the amount.
+- **Weekly goals:** e.g. gym 4× a week; the summary shows this week's progress.
+- **Notes:** the Notes row on the card holds one note per day.
 - **Habits carry over** to every month. Archive a habit to take it off the card but keep its history.
 - **Saving:** changes show instantly and save to Supabase in the background. If you're offline they retry until they get through. You stay signed in on each device until you sign out.
 - **Privacy:** every table uses Row Level Security, so each account can only read and write its own rows.
@@ -53,7 +56,7 @@ python3 -m http.server 8000
 
 - [x] Phase 1: sign-in, card, carry-over habits, rest days, past-days lock, study mode button
 - [x] Phase 2: themes, colours, page background, lines, box shapes, card frame, marks, fonts (all saved to your account)
-- [ ] Phase 3: count / timed habits, weekly goals, notes on a day
+- [x] Phase 3: count / timed habits, weekly goals, notes on a day
 - [ ] Phase 4: stats, graphs, year heatmap, badges
 - [ ] Phase 5: study mode (subjects, CAT-1 / CAT-2 / FAT countdowns)
 - [ ] Phase 6: install as an app, open-app nudges, printable card

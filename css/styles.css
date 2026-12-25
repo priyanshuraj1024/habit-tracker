@@ -192,3 +192,33 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
 .seg { display: inline-flex; border: 1px solid color-mix(in srgb, var(--grid) 60%, transparent); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
 .seg button { border: 0; background: none; min-height: 40px; padding: 0 14px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .seg button[aria-pressed=true] { background: var(--accent); color: var(--accentink); }
+
+/* ============ Phase 3: count / time habits, weekly goals, notes ============ */
+table.g th.nm { position: relative; }
+.nm .tag { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font: 600 10px Inter, sans-serif; color: var(--hc, var(--ink)); background: color-mix(in srgb, var(--card) 85%, transparent); padding: 1px 5px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--hc, var(--grid)) 40%, transparent); white-space: nowrap; }
+.nm:has(.tag) .hname { padding-right: 62px; }
+td.c .part { display: grid; place-items: center; height: 100%; font: 700 10px Inter, sans-serif; color: var(--hc); background: color-mix(in srgb, var(--hc) 12%, transparent); border-radius: inherit; }
+tr.notes td.note { cursor: pointer; height: calc(var(--rowh) * .8); color: var(--accent); }
+tr.notes td.note:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+tr.notes td.note.fu { cursor: default; opacity: .4; } tr.notes td.note.fu:hover { background: none; }
+tr.notes td.note svg { width: 16px; height: 16px; display: block; margin: auto; }
+.nlabel { font: 700 10px var(--hf); letter-spacing: .12em; text-transform: uppercase; opacity: .65; }
+[data-box=rounded] td.note, [data-box=circle] td.note { border: var(--lw) var(--ls) color-mix(in srgb, var(--grid) 50%, transparent); border-radius: 6px; }
+
+.pop { position: fixed; z-index: 20; width: min(320px, calc(100vw - 16px)); background: var(--card); color: var(--ink); border-radius: 14px; padding: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.35), 0 0 0 1px color-mix(in srgb, var(--grid) 40%, transparent); display: grid; gap: 10px; }
+.pop-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pop-h b { font: 700 16px var(--hf); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pop-h span { font-size: 13px; opacity: .7; white-space: nowrap; }
+.pop .amt { display: flex; align-items: center; gap: 8px; }
+.pop .amt input { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--grid); background: transparent; color: var(--ink); font-size: 20px; font-weight: 700; text-align: center; padding: 0 8px; }
+.pop .amt span { font-size: 14px; opacity: .75; }
+.pop .msg { margin: 0; }
+.pop-q, .pop-f { display: flex; flex-wrap: wrap; gap: 6px; }
+.pop-f { justify-content: flex-end; }
+.pop textarea { width: 100%; min-height: 84px; border-radius: 10px; border: 1px solid var(--grid); background: transparent; color: var(--ink); font: 16px/1.4 Inter, sans-serif; padding: 10px; resize: vertical; }
+
+/* habit editor in Settings */
+.he .opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+.he .opts input[type=number] { width: 84px; min-height: 40px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--grid) 60%, transparent); background: transparent; color: var(--ink); padding: 0 10px; font-size: 16px; }
+.he .opts input.unit { width: 110px; font-family: Inter, sans-serif; font-size: 16px; text-transform: none; color: var(--ink); min-height: 40px; }
+.he .opts select { min-height: 40px; font-size: 14px; }

@@ -1,13 +1,13 @@
 // Settings page: every look-and-feel option, the past-days lock, habits and account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226004246';
-import { DEMO } from './supabase.js?v=20261226004246';
-import { signOut } from './auth.js?v=20261226004246';
-import { esc } from './ui.js?v=20261226004246';
-import { PRESETS, COLOR_FIELDS } from './theme.js?v=20261226004246';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226004246';
-import { gridHTML } from './tracker.js?v=20261226004246';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226004852';
+import { DEMO } from './supabase.js?v=20261226004852';
+import { signOut } from './auth.js?v=20261226004852';
+import { esc } from './ui.js?v=20261226004852';
+import { PRESETS, COLOR_FIELDS } from './theme.js?v=20261226004852';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226004852';
+import { gridHTML } from './tracker.js?v=20261226004852';
 
 const NAME_FONTS = ['Caveat', 'Permanent Marker', 'Patrick Hand', 'Kalam', 'Gochi Hand', 'Inter', 'Montserrat', 'Space Mono'];
 const HEAD_FONTS = ['Montserrat', 'Inter', 'Space Mono', 'Permanent Marker', 'Kalam', 'Caveat'];
@@ -85,6 +85,17 @@ export function mountSettings(el) {
     if (t.dataset.k && t.tagName === 'SELECT') return updateSettings({ [t.dataset.k]: t.value });
     if (t.id === 'title') return updateSettings({ title: t.value.trim() || 'Habit tracker' });
     const row = t.closest('.he');
+    if (row && t.dataset.f === 'kind') {
+      const kind = t.value, patch = { kind };
+      if (kind === 'count') { patch.goal = 8; patch.unit = 'times'; }
+      if (kind === 'time') { patch.goal = 60; patch.unit = 'min'; }
+      if (kind === 'check') { patch.goal = null; patch.unit = null; }
+      updateHabit(row.dataset.id, patch);
+      return renderSettings(true);
+    }
+    if (row && t.dataset.f === 'goal') { const v = Math.max(1, Math.round(+t.value || 0)); t.value = v; return updateHabit(row.dataset.id, { goal: v }); }
+    if (row && t.dataset.f === 'unit') return updateHabit(row.dataset.id, { unit: t.value.trim().slice(0, 20) || null });
+    if (row && t.dataset.f === 'per_week') return updateHabit(row.dataset.id, { per_week: +t.value });
     if (row && t.dataset.f === 'name') {
       const h = state.habits.find(x => x.id === row.dataset.id); if (!h) return;
       const v = t.value.trim(); if (v) updateHabit(h.id, { name: v.slice(0, 60) }); else t.value = h.name;
@@ -201,11 +212,25 @@ export function renderSettings(force) {
 
     <div class="pan wide">
       <h2>Habits</h2>
-      <p class="sub">Habits carry over to every month automatically. Archived habits leave the card but keep their history.</p>
+      <p class="sub">Habits carry over to every month automatically. <b>Tick</b> habits are done or not; <b>Count</b> and <b>Time</b> habits ask how much and count as done when you reach the goal. A <b>weekly goal</b> like 4× a week means you don't need every day. Archived habits leave the card but keep their history.</p>
       <div class="hl">${list.map((h, i) => `
         <div class="he${h.archived ? ' arch' : ''}" data-id="${esc(h.id)}" style="--hc:${esc(inkOf(h))}">
           <input type="color" data-f="color" value="${esc(h.color)}" aria-label="Colour for ${esc(h.name)}">
           <input type="text" data-f="name" value="${esc(h.name)}" maxlength="60" aria-label="Habit name">
+          <div class="opts">
+            <label>Type <select data-f="kind" aria-label="Habit type">
+              <option value="check" ${h.kind === 'check' || !h.kind ? 'selected' : ''}>Tick (done / not done)</option>
+              <option value="count" ${h.kind === 'count' ? 'selected' : ''}>Count (e.g. 8 glasses)</option>
+              <option value="time" ${h.kind === 'time' ? 'selected' : ''}>Time (e.g. study 2 hr)</option>
+            </select></label>
+            ${h.kind === 'count' ? `<label>Goal <input type="number" data-f="goal" min="1" step="1" value="${h.goal ?? ''}" placeholder="8"></label>
+              <label>Unit <input type="text" class="unit" data-f="unit" maxlength="20" value="${esc(h.unit || '')}" placeholder="glasses"></label>` : ''}
+            ${h.kind === 'time' ? `<label>Goal <input type="number" data-f="goal" min="1" step="5" value="${h.goal ?? ''}" placeholder="120"> minutes</label>` : ''}
+            <label>Weekly goal <select data-f="per_week" aria-label="Weekly goal">
+              <option value="0">Every day</option>
+              ${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${+h.per_week === n ? 'selected' : ''}>${n}× a week</option>`).join('')}
+            </select></label>
+          </div>
           <div class="acts">
             <button class="btn sm" data-act="up" ${i ? '' : 'disabled'} aria-label="Move up">↑</button>
             <button class="btn sm" data-act="down" ${i < list.length - 1 ? '' : 'disabled'} aria-label="Move down">↓</button>

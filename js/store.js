@@ -2,8 +2,8 @@
 // The UI changes `state` instantly, then the change is saved to Supabase in the background.
 // A copy is cached in localStorage so the card shows immediately when the app opens.
 
-import { getClient, DEMO } from './supabase.js?v=20261226004246';
-import { today } from './dates.js?v=20261226004246';
+import { getClient, DEMO } from './supabase.js?v=20261226004852';
+import { today } from './dates.js?v=20261226004852';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',
@@ -46,6 +46,7 @@ export const state = {
   user: null,
   habits: [],                 // [{id, name, color, kind, sort, archived, created_on, ...}]
   entries: new Map(),         // 'habitId|YYYY-MM-DD' -> { status: 1|2, amount }
+  notes: new Map(),           // 'YYYY-MM-DD' -> note text
   settings: structuredClone(DEFAULT_SETTINGS),
   loadedYears: new Set(),
 };
@@ -66,6 +67,7 @@ function saveCache() {
     localStorage.setItem(cacheKey(), JSON.stringify({
       habits: state.habits,
       entries: [...state.entries],
+      notes: [...state.notes],
       settings: state.settings,
       years: [...state.loadedYears],
     }));
@@ -78,6 +80,7 @@ function loadCache() {
     if (!c) return false;
     state.habits = c.habits || [];
     state.entries = new Map(c.entries || []);
+    state.notes = new Map(c.notes || []);
     state.settings = mergeSettings(c.settings);
     if (DEMO) state.loadedYears = new Set(c.years || []);
     return true;
@@ -142,6 +145,7 @@ export async function load(user) {
   state.settings = mergeSettings(s.data?.data);
   state.habits = h.data;
   state.entries = new Map();
+  state.notes = new Map();
   await ensureYear(new Date().getFullYear(), true);
   statusFn('saved');
   emit();
@@ -168,6 +172,12 @@ export async function ensureYear(y, force = false) {
   for (const r of rows) {
     const k = `${r.habit_id}|${r.day}`;
     if (!pending.has('e:' + k) && !running.has('e:' + k)) state.entries.set(k, { status: r.status, amount: r.amount });
+  }
+  // notes for the year
+  const n = await sb.from('day_notes').select('day,note').gte('day', `${y}-01-01`).lte('day', `${y}-12-31`);
+  if (!n.error) {
+    for (const k of [...state.notes.keys()]) if (k.startsWith(y + '-') && !pending.has('n:' + k) && !running.has('n:' + k)) state.notes.delete(k);
+    for (const r of n.data) if (!pending.has('n:' + r.day) && !running.has('n:' + r.day)) state.notes.set(r.day, r.note);
   }
   state.loadedYears.add(y);
   saveCache();
@@ -251,6 +261,44 @@ export function setEntry(habitId, day, status) {
   });
 }
 
+/** For count / time habits: amount 0 clears the day. */
+export function setAmount(habitId, day, amount) {
+  const k = `${habitId}|${day}`;
+  amount = Math.max(0, Math.round(+amount * 100) / 100 || 0);
+  if (amount) state.entries.set(k, { status: 1, amount });
+  else state.entries.delete(k);
+  emit();
+  queue('e:' + k, async () => {
+    const sb = await getClient();
+    return amount
+      ? sb.from('entries').upsert({ habit_id: habitId, day, status: 1, amount, updated_at: new Date().toISOString() })
+      : sb.from('entries').delete().eq('habit_id', habitId).eq('day', day);
+  });
+}
+
+/** Has this habit's goal been met on this day? (tick habits: marked; count/time: reached the goal) */
+export function isDone(h, e) {
+  if (!e || e.status !== 1) return false;
+  // a plain tick made before the habit became a count/time habit still counts as done
+  if ((h.kind === 'count' || h.kind === 'time') && e.amount != null) return e.amount >= (+h.goal || 1);
+  return true;
+}
+
+/* ---------- notes on a day ---------- */
+export const getNote = day => state.notes.get(day) || '';
+
+export function setNote(day, text) {
+  text = (text || '').trim().slice(0, 280);
+  if (text) state.notes.set(day, text); else state.notes.delete(day);
+  emit();
+  queue('n:' + day, async () => {
+    const sb = await getClient();
+    return text
+      ? sb.from('day_notes').upsert({ day, note: text })
+      : sb.from('day_notes').delete().eq('day', day);
+  });
+}
+
 /* ---------- settings ---------- */
 let settingsTimer = null;
 export function updateSettings(patch) {
@@ -276,6 +324,6 @@ export function canEdit(day) {
 
 export function clearLocal() {
   try { localStorage.removeItem(cacheKey()); } catch {}
-  state.user = null; state.habits = []; state.entries = new Map();
+  state.user = null; state.habits = []; state.entries = new Map(); state.notes = new Map();
   state.settings = structuredClone(DEFAULT_SETTINGS); state.loadedYears = new Set();
 }

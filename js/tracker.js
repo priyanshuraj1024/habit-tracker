@@ -1,8 +1,8 @@
-// The tracker card: month tabs, the grid of days, marking boxes.
-import { state, activeHabits, getEntry, setEntry, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226004246';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad } from './dates.js?v=20261226004246';
-import { markSvg } from './marks.js?v=20261226004246';
-import { toast, esc } from './ui.js?v=20261226004246';
+// The tracker card: month tabs, the grid of days, marking boxes, notes.
+import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226004852';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261226004852';
+import { markSvg } from './marks.js?v=20261226004852';
+import { toast, esc, popover, closePopover } from './ui.js?v=20261226004852';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };
@@ -10,6 +10,43 @@ const view = { y: now.getFullYear(), m: now.getMonth() };
 let root, grid, scrolledFor = '';
 
 const BOOK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M8 7h7"/></svg>';
+const NOTE_ICON = '<svg viewBox="0 0 20 20" aria-label="has a note"><path d="M5 4h10v9l-3 3H5z" fill="currentColor" stroke="none" opacity=".85"/><path d="M12 16v-3h3" stroke="var(--card)" stroke-width="1.4" fill="none"/></svg>';
+
+/* ---------- formatting for count / time habits ---------- */
+/** Full text: '1h 30m', '45 min', '8 glasses' */
+export function fmtAmount(h, v) {
+  v = +v || 0;
+  if (h.kind === 'time') {
+    const hr = Math.floor(v / 60), mn = Math.round(v % 60);
+    return hr ? `${hr}h${mn ? ' ' + mn + 'm' : ''}` : `${mn} min`;
+  }
+  return `${v}${h.unit ? ' ' + h.unit : ''}`;
+}
+/** Short text that fits in a box: '1.5h', '45m', '3' */
+function shortAmount(h, v) {
+  if (h.kind === 'time') return v >= 60 ? `${Math.round(v / 6) / 10}h` : `${Math.round(v)}m`;
+  return String(Math.round(v * 10) / 10);
+}
+/** Small label beside the habit name: '8 glasses', '2h', '4×/wk' */
+function habitTags(h) {
+  const t = [];
+  if (h.kind === 'count' && h.goal) t.push(`${h.goal}${h.unit ? ' ' + h.unit : ''}`);
+  if (h.kind === 'time' && h.goal) t.push(fmtAmount(h, h.goal).replace(' min', 'm'));
+  if (+h.per_week) t.push(`${h.per_week}×/wk`);
+  return t.length ? `<small class="tag">${esc(t.join(' · '))}</small>` : '';
+}
+
+/** First day (YYYY-MM-DD) of the week that contains `day`. */
+export function weekStartOf(day) {
+  const d = toDate(day), back = (d.getDay() - state.settings.weekStart + 7) % 7;
+  return addDays(day, -back);
+}
+/** How many days this habit's goal was met in the week starting `ws`. */
+export function doneInWeek(h, ws) {
+  let c = 0;
+  for (let i = 0; i < 7; i++) if (isDone(h, getEntry(h.id, addDays(ws, i)))) c++;
+  return c;
+}
 
 export function mountTracker(el) {
   root = el;
@@ -35,13 +72,18 @@ export function mountTracker(el) {
   root.querySelector('#yn').onclick = () => go(view.y + 1, view.m);
   root.querySelector('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(view.y, +b.dataset.m); };
 
-  // marking: click = done/clear, right-click or long-press = rest day
+  // marking: click = done/clear (or open the amount box), right-click or long-press = rest day
   let pressTimer = null, longPressed = false;
   grid.addEventListener('click', e => {
     if (longPressed) { longPressed = false; return; }
     if (e.target.closest('#addb')) return startAdd();
+    const nc = e.target.closest('td.note');
+    if (nc) return openNote(nc);
     const c = cellFrom(e);
-    if (c) toggle(c, false);
+    if (!c) return;
+    const h = state.habits.find(x => x.id === c.habit);
+    if (h && (h.kind === 'count' || h.kind === 'time')) openAmount(c, h, e.target.closest('td'));
+    else toggle(c, false);
   });
   grid.addEventListener('contextmenu', e => { const c = cellFrom(e); if (c) { e.preventDefault(); toggle(c, true); } });
   grid.addEventListener('pointerdown', e => {
@@ -59,6 +101,7 @@ export function mountTracker(el) {
 
 function go(y, m) {
   view.y = y; view.m = m;
+  closePopover();
   renderTracker();
   ensureYear(y);
 }
@@ -81,6 +124,68 @@ function toggle({ habit, day }, rest) {
   setEntry(habit, day, rest ? (cur === 2 ? 0 : 2) : (cur === 1 ? 0 : 1));
 }
 
+const prettyDay = day => toDate(day).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+
+/** Little box for count / time habits: how many glasses, how many minutes. */
+function openAmount({ habit, day }, h, td) {
+  const e = getEntry(habit, day), time = h.kind === 'time';
+  const goal = +h.goal || (time ? 30 : 1), step = time ? 5 : 1;
+  const quick = time ? [15, 30, 60] : [1, 2, 5];
+  const unit = time ? 'min' : (h.unit || '');
+  const pop = popover(td, `
+    <div class="pop-h"><b style="color:${esc(inkOf(h))}">${esc(h.name)}</b><span>${prettyDay(day)}</span></div>
+    <div class="amt">
+      <button class="btn sm" data-d="-${step}" aria-label="Less">−</button>
+      <input type="number" id="amt" inputmode="decimal" min="0" step="${step}" value="${e?.status === 1 ? (e.amount || 0) : ''}" placeholder="0" aria-label="Amount">
+      <span>${esc(unit)}</span>
+      <button class="btn sm" data-d="${step}" aria-label="More">+</button>
+    </div>
+    <p class="msg" id="amt-info"></p>
+    <div class="pop-q">${quick.map(q => `<button class="btn sm" data-d="${q}">+${time && q >= 60 ? q / 60 + 'h' : q + (time ? 'm' : '')}</button>`).join('')}<button class="btn sm" data-goal>Goal: ${esc(fmtAmount(h, goal))}</button></div>
+    <div class="pop-f">
+      <button class="btn sm" data-rest>${e?.status === 2 ? 'Not a rest day' : 'Rest day'}</button>
+      <button class="btn sm" data-clear>Clear</button>
+      <button class="btn sm primary" data-save>Save</button>
+    </div>`);
+  const input = pop.el.querySelector('#amt'), info = pop.el.querySelector('#amt-info');
+  const show = () => {
+    const v = +input.value || 0;
+    info.textContent = v >= goal ? `Goal reached ✓ (${fmtAmount(h, v)})` : `${time ? fmtAmount(h, v) : v} of ${fmtAmount(h, goal)}`;
+  };
+  show();
+  input.focus(); input.select();
+  input.addEventListener('input', show);
+  input.addEventListener('keydown', ev => { if (ev.key === 'Enter') { setAmount(habit, day, input.value); pop.close(); } });
+  pop.el.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.d) { input.value = Math.max(0, (+input.value || 0) + +b.dataset.d); show(); }
+    if ('goal' in b.dataset) { input.value = goal; show(); }
+    if ('save' in b.dataset) { setAmount(habit, day, input.value); pop.close(); }
+    if ('clear' in b.dataset) { setAmount(habit, day, 0); pop.close(); }
+    if ('rest' in b.dataset) { setEntry(habit, day, e?.status === 2 ? 0 : 2); pop.close(); }
+  });
+}
+
+/** Note for a whole day: "skipped, exam tomorrow". */
+function openNote(td) {
+  const day = dayStr(view.y, view.m, +td.dataset.d);
+  if (day > today()) return toast("That day hasn't happened yet");
+  const pop = popover(td, `
+    <div class="pop-h"><b>Note</b><span>${prettyDay(day)}</span></div>
+    <textarea id="note-text" maxlength="280" rows="3" placeholder="e.g. skipped, exam tomorrow">${esc(getNote(day))}</textarea>
+    <div class="pop-f">
+      ${getNote(day) ? '<button class="btn sm danger" data-del>Delete</button>' : ''}
+      <button class="btn sm primary" data-save>Save</button>
+    </div>`);
+  const ta = pop.el.querySelector('textarea');
+  ta.focus();
+  ta.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { setNote(day, ta.value); pop.close(); } });
+  pop.el.addEventListener('click', ev => {
+    if (ev.target.closest('[data-save]')) { setNote(day, ta.value); pop.close(); }
+    if (ev.target.closest('[data-del]')) { setNote(day, ''); pop.close(); }
+  });
+}
+
 function startAdd() {
   const th = grid.querySelector('#addb').parentElement;
   th.innerHTML = '<input id="newh" maxlength="60" placeholder="New habit…" aria-label="New habit name" autocomplete="off">';
@@ -97,14 +202,14 @@ function startAdd() {
   input.onblur = () => finish(true);
 }
 
-/** Builds the table. Also used by Settings for the live preview. */
+/** Builds the table. Also used by Settings for the live preview (live = false). */
 export function gridHTML({ y, m, habits, get, rows, live, days }) {
   const s = state.settings, n = days || daysInMonth(y, m), t = today();
   const cols = [];
   let h = `<colgroup><col class="cn">${'<col>'.repeat(n)}<col class="ct"></colgroup><thead><tr><th class="hn" scope="col">Habit</th>`;
   for (let d = 1; d <= n; d++) {
     const wd = new Date(y, m, d).getDay(), ds = dayStr(y, m, d);
-    const c = { we: s.weekends && (wd === 0 || wd === 6), td: s.highlightToday && ds === t, ro: live && !canEdit(ds), fu: ds > t };
+    const c = { ds, we: s.weekends && (wd === 0 || wd === 6), td: s.highlightToday && ds === t, ro: live && !canEdit(ds), fu: ds > t };
     cols[d] = c;
     h += `<th scope="col" class="${c.we ? 'we ' : ''}${c.td ? 'td' : ''}">${d}${s.weekdays ? `<i>${WEEKDAY_LETTERS[wd]}</i>` : ''}</th>`;
   }
@@ -112,15 +217,34 @@ export function gridHTML({ y, m, habits, get, rows, live, days }) {
 
   for (const x of habits) {
     let count = 0, cells = '';
+    const amounts = x.kind === 'count' || x.kind === 'time';
     for (let d = 1; d <= n; d++) {
-      const st = get(x.id, d), c = cols[d];
-      if (st === 1) count++;
-      cells += `<td class="c${c.we ? ' we' : ''}${c.td ? ' td' : ''}${c.ro ? ' ro' : ''}${c.fu && live ? ' fu' : ''}" data-d="${d}">${st ? markSvg(st, x.id + d, s.mark, s.wobble) : ''}</td>`;
+      const c = cols[d];
+      // live grid reads real entries; the preview passes simple 0/1/2 states
+      const e = live ? getEntry(x.id, c.ds) : (() => { const st = get(x.id, d); return st ? { status: st, amount: null } : null; })();
+      const done = live ? isDone(x, e) : e?.status === 1;
+      if (done) count++;
+      let inner = '';
+      if (e?.status === 2) inner = markSvg(2);
+      else if (done) inner = markSvg(1, x.id + d, s.mark, s.wobble);
+      else if (amounts && e?.status === 1) inner = `<span class="part" title="${esc(fmtAmount(x, e.amount))}">${esc(shortAmount(x, e.amount))}</span>`;
+      const tip = amounts && e?.status === 1 ? ` title="${esc(fmtAmount(x, e.amount))}"` : '';
+      cells += `<td class="c${c.we ? ' we' : ''}${c.td ? ' td' : ''}${c.ro ? ' ro' : ''}${c.fu && live ? ' fu' : ''}" data-d="${d}"${tip}>${inner}</td>`;
     }
-    h += `<tr data-h="${esc(x.id)}" style="--hc:${esc(inkOf(x))}"><th class="nm" scope="row"><span class="hname">${esc(x.name)}</span></th>${cells}<td class="tot">${count || ''}</td></tr>`;
+    h += `<tr data-h="${esc(x.id)}" style="--hc:${esc(inkOf(x))}"><th class="nm" scope="row"><span class="hname">${esc(x.name)}</span>${live ? habitTags(x) : ''}</th>${cells}<td class="tot">${count || ''}</td></tr>`;
   }
 
-  const blanks = Math.max(live ? 1 : 0, rows - habits.length);
+  // notes row: one note per day for the whole card
+  if (live) {
+    let cells = '';
+    for (let d = 1; d <= n; d++) {
+      const c = cols[d], note = getNote(c.ds);
+      cells += `<td class="note${c.we ? ' we' : ''}${c.td ? ' td' : ''}${c.fu ? ' fu' : ''}" data-d="${d}"${note ? ` title="${esc(note)}"` : ''}>${note ? NOTE_ICON : ''}</td>`;
+    }
+    h += `<tr class="notes"><th class="nm" scope="row"><span class="nlabel">Notes</span></th>${cells}<td class="tot"></td></tr>`;
+  }
+
+  const blanks = Math.max(live ? 1 : 0, rows - habits.length - (live ? 1 : 0));
   for (let i = 0; i < blanks; i++) {
     let cells = '';
     for (let d = 1; d <= n; d++) { const c = cols[d]; cells += `<td class="c${c.we ? ' we' : ''}${c.td ? ' td' : ''}"></td>`; }
@@ -139,8 +263,7 @@ export function renderTracker() {
   root.querySelector('#yv').textContent = y;
   root.querySelector('#tabs').innerHTML = MONTHS.map((n, i) => `<button data-m="${i}" aria-pressed="${i === m}">${n}</button>`).join('');
 
-
-  grid.innerHTML = gridHTML({ y, m, habits, rows: s.rows, live: true, get: (id, d) => getEntry(id, `${ym}-${pad(d)}`)?.status || 0 });
+  grid.innerHTML = gridHTML({ y, m, habits, rows: s.rows, live: true });
 
   // on small screens, bring today's column into view when a month is first shown
   if (scrolledFor !== ym) {
@@ -150,8 +273,8 @@ export function renderTracker() {
   }
 
   root.querySelector('#hint').textContent = habits.length
-    ? 'Tap a box to mark it, tap again to clear. Right-click or long-press for a rest day: it won\'t break your streak.'
-    : 'Tap "+ Add a habit" on the card to write your first habit.';
+    ? 'Tap a box to mark it, tap again to clear. Count and time habits open a box to enter the amount. Right-click or long-press for a rest day: it won\'t break your streak. Tap the Notes row to write about a day.'
+    : 'Tap "+ Add a habit" on the card to write your first habit. Set a habit\'s type (tick, count or time) and weekly goal in Settings.';
 
   // this month's totals under the card
   const n = daysInMonth(y, m), t = today(), curYm = t.slice(0, 7);
@@ -159,10 +282,29 @@ export function renderTracker() {
   root.querySelector('#msum').innerHTML = habits.map(h => {
     let done = 0, rest = 0;
     for (let d = 1; d <= last; d++) {
-      const st = getEntry(h.id, `${ym}-${pad(d)}`)?.status;
-      if (st === 1) done++; else if (st === 2) rest++;
+      const e = getEntry(h.id, `${ym}-${pad(d)}`);
+      if (isDone(h, e)) done++; else if (e?.status === 2) rest++;
     }
-    const possible = last - rest, pct = possible ? Math.round(done / possible * 100) : 0;
-    return `<div class="ms" style="--hc:${esc(inkOf(h))}"><b>${done}<small> / ${possible}</small></b><span>${esc(h.name)} · ${pct}% in ${MONTHS[m]}</span></div>`;
+    const pw = +h.per_week;
+    let line;
+    if (pw) {
+      // weekly goal: this week's progress (current month) or weeks hit (past months)
+      if (ym === curYm) {
+        const got = doneInWeek(h, weekStartOf(t));
+        line = `<b>${got}<small> / ${pw}</small></b><span>${esc(h.name)} · this week${got >= pw ? ' ✓' : ''}</span>`;
+      } else {
+        let hit = 0, total = 0;
+        for (let ws = weekStartOf(`${ym}-01`); ws <= `${ym}-${pad(last || 1)}`; ws = addDays(ws, 7)) {
+          if (addDays(ws, 6) > t || last === 0) break;
+          if (ws.slice(0, 7) !== ym && addDays(ws, 6).slice(0, 7) !== ym) continue;
+          total++; if (doneInWeek(h, ws) >= pw) hit++;
+        }
+        line = `<b>${hit}<small> / ${total}</small></b><span>${esc(h.name)} · weeks with ${pw}×</span>`;
+      }
+    } else {
+      const possible = last - rest, pct = possible ? Math.round(done / possible * 100) : 0;
+      line = `<b>${done}<small> / ${possible}</small></b><span>${esc(h.name)} · ${pct}% in ${MONTHS[m]}</span>`;
+    }
+    return `<div class="ms" style="--hc:${esc(inkOf(h))}">${line}</div>`;
   }).join('');
 }
