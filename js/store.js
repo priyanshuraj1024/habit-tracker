@@ -1,0 +1,263 @@
+// All app data lives here: habits, marked days and settings.
+// The UI changes `state` instantly, then the change is saved to Supabase in the background.
+// A copy is cached in localStorage so the card shows immediately when the app opens.
+
+import { getClient, DEMO } from './supabase.js';
+import { today } from './dates.js';
+
+export const DEFAULT_SETTINGS = {
+  theme: 'classic',
+  colors: { desk: '#a3765c', frame: '#1a1a1a', card: '#ffffff', ink: '#1a1a1a', grid: '#8c8c8c', accent: '#ff7a1a', tab: '#ffffff' },
+  mark: 'x',
+  pen: 2.2,
+  wobble: true,
+  nameFont: 'Caveat',
+  nameSize: 22,
+  nameCase: 'upper',
+  title: 'Habit tracker',
+  weekdays: true,
+  weekends: true,
+  highlightToday: true,
+  rows: 8,
+  lockPast: true,   // when on, only today and the 2 days before it can be changed
+};
+
+export const HABIT_COLORS = ['#d6403a', '#2f63d6', '#2f9a55', '#7b4bd6', '#e07a1f', '#1a9aa0', '#d6438f', '#222222'];
+
+export const state = {
+  user: null,
+  habits: [],                 // [{id, name, color, kind, sort, archived, created_on, ...}]
+  entries: new Map(),         // 'habitId|YYYY-MM-DD' -> { status: 1|2, amount }
+  settings: structuredClone(DEFAULT_SETTINGS),
+  loadedYears: new Set(),
+};
+
+/* ---------- change notifications ---------- */
+const listeners = new Set();
+export const onChange = fn => listeners.add(fn);
+const emit = () => listeners.forEach(fn => fn());
+
+let statusFn = () => {};
+export const onStatus = fn => { statusFn = fn; };
+
+/* ---------- local cache ---------- */
+const cacheKey = () => DEMO ? 'ht.demo' : `ht.cache.${state.user?.id}`;
+
+function saveCache() {
+  try {
+    localStorage.setItem(cacheKey(), JSON.stringify({
+      habits: state.habits,
+      entries: [...state.entries],
+      settings: state.settings,
+      years: [...state.loadedYears],
+    }));
+  } catch { /* storage full or blocked: cloud copy is still fine */ }
+}
+
+function loadCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(cacheKey()) || 'null');
+    if (!c) return false;
+    state.habits = c.habits || [];
+    state.entries = new Map(c.entries || []);
+    state.settings = mergeSettings(c.settings);
+    if (DEMO) state.loadedYears = new Set(c.years || []);
+    return true;
+  } catch { return false; }
+}
+
+export function mergeSettings(s) {
+  const d = structuredClone(DEFAULT_SETTINGS);
+  return { ...d, ...(s || {}), colors: { ...d.colors, ...((s && s.colors) || {}) } };
+}
+
+/* ---------- save queue: latest change per item wins, failed saves retry ---------- */
+const pending = new Map(); // key -> async fn
+const running = new Set();
+let retryTimer = null;
+
+function queue(key, fn) {
+  saveCache();
+  if (DEMO) return;
+  pending.set(key, fn);
+  statusFn('saving');
+  pump(key);
+}
+
+async function pump(key) {
+  if (running.has(key) || !pending.has(key)) return;
+  const fn = pending.get(key);
+  pending.delete(key);
+  running.add(key);
+  try {
+    const { error } = await fn();
+    if (error) throw error;
+  } catch (e) {
+    console.warn('Save failed, will retry', key, e);
+    if (!pending.has(key)) pending.set(key, fn);
+    statusFn('offline');
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => { retryTimer = null; [...pending.keys()].forEach(pump); }, 5000);
+  } finally {
+    running.delete(key);
+  }
+  if (pending.has(key) && !retryTimer) pump(key);
+  if (!pending.size && !running.size) statusFn('saved');
+}
+addEventListener('online', () => [...pending.keys()].forEach(pump));
+
+export const hasUnsaved = () => pending.size + running.size > 0;
+
+/* ---------- loading ---------- */
+export async function load(user) {
+  state.user = user;
+  state.loadedYears = new Set();
+  if (loadCache()) emit();
+  if (DEMO) { emit(); return; }
+
+  const sb = await getClient();
+  const [s, h] = await Promise.all([
+    sb.from('settings').select('data').maybeSingle(),
+    sb.from('habits').select('*').order('sort'),
+  ]);
+  if (s.error || h.error) { statusFn('offline'); return; }
+  state.settings = mergeSettings(s.data?.data);
+  state.habits = h.data;
+  state.entries = new Map();
+  await ensureYear(new Date().getFullYear(), true);
+  statusFn('saved');
+  emit();
+}
+
+/** Fetch one year's marks (in pages of 1000 rows). */
+export async function ensureYear(y, force = false) {
+  if (DEMO || (!force && state.loadedYears.has(y))) return;
+  const sb = await getClient();
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('entries')
+      .select('habit_id,day,status,amount')
+      .gte('day', `${y}-01-01`).lte('day', `${y}-12-31`)
+      .order('day').range(from, from + 999);
+    if (error) { statusFn('offline'); return; }
+    rows.push(...data);
+    if (data.length < 1000) break;
+  }
+  // replace that year's entries, but keep any change that hasn't finished saving
+  for (const k of [...state.entries.keys()]) {
+    if (k.slice(-10, -6) === String(y) && !pending.has('e:' + k) && !running.has('e:' + k)) state.entries.delete(k);
+  }
+  for (const r of rows) {
+    const k = `${r.habit_id}|${r.day}`;
+    if (!pending.has('e:' + k) && !running.has('e:' + k)) state.entries.set(k, { status: r.status, amount: r.amount });
+  }
+  state.loadedYears.add(y);
+  saveCache();
+  emit();
+}
+
+/** Re-fetch everything (used when the app comes back to the foreground on another device). */
+export async function refresh() {
+  if (DEMO || !state.user || hasUnsaved()) return;
+  const years = [...state.loadedYears];
+  await load(state.user);
+  for (const y of years) await ensureYear(y, true);
+}
+
+/* ---------- habits ---------- */
+export const activeHabits = () => state.habits.filter(h => !h.archived).sort((a, b) => a.sort - b.sort);
+export const allHabits = () => [...state.habits].sort((a, b) => a.sort - b.sort);
+
+const habitRow = h => ({
+  id: h.id, name: h.name, color: h.color, kind: h.kind, goal: h.goal ?? null, unit: h.unit ?? null,
+  per_week: h.per_week, sort: h.sort, archived: h.archived, created_on: h.created_on,
+});
+
+export function addHabit(name) {
+  const used = state.habits.map(h => h.color);
+  const h = {
+    id: crypto.randomUUID(),
+    name: name.trim().slice(0, 60),
+    color: HABIT_COLORS.find(c => !used.includes(c)) || HABIT_COLORS[state.habits.length % HABIT_COLORS.length],
+    kind: 'check', goal: null, unit: null, per_week: 0,
+    sort: Math.max(0, ...state.habits.map(x => x.sort)) + 1,
+    archived: false,
+    created_on: today(),
+  };
+  state.habits.push(h);
+  emit();
+  queue('h:' + h.id, async () => (await getClient()).from('habits').upsert(habitRow(h)));
+  return h;
+}
+
+export function updateHabit(id, patch) {
+  const h = state.habits.find(x => x.id === id);
+  if (!h) return;
+  Object.assign(h, patch);
+  emit();
+  const row = habitRow(h);
+  queue('h:' + id, async () => (await getClient()).from('habits').upsert(row));
+}
+
+export function moveHabit(id, dir) {
+  const list = allHabits();
+  const i = list.findIndex(h => h.id === id), j = i + dir;
+  if (i < 0 || !list[j]) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  list.forEach((h, n) => { if (h.sort !== n) updateHabit(h.id, { sort: n }); });
+}
+
+export function deleteHabit(id) {
+  state.habits = state.habits.filter(h => h.id !== id);
+  for (const k of [...state.entries.keys()]) if (k.startsWith(id + '|')) state.entries.delete(k);
+  for (const k of [...pending.keys()]) if (k.startsWith('e:' + id + '|')) pending.delete(k);
+  emit();
+  pending.delete('h:' + id);
+  queue('h:' + id, async () => (await getClient()).from('habits').delete().eq('id', id)); // entries go with it
+}
+
+/* ---------- marks ---------- */
+export const getEntry = (habitId, day) => state.entries.get(`${habitId}|${day}`);
+
+/** status: 0 = clear, 1 = done, 2 = rest day */
+export function setEntry(habitId, day, status) {
+  const k = `${habitId}|${day}`;
+  if (status) state.entries.set(k, { status, amount: null });
+  else state.entries.delete(k);
+  emit();
+  queue('e:' + k, async () => {
+    const sb = await getClient();
+    return status
+      ? sb.from('entries').upsert({ habit_id: habitId, day, status, amount: null, updated_at: new Date().toISOString() })
+      : sb.from('entries').delete().eq('habit_id', habitId).eq('day', day);
+  });
+}
+
+/* ---------- settings ---------- */
+let settingsTimer = null;
+export function updateSettings(patch) {
+  Object.assign(state.settings, patch);
+  emit();
+  saveCache();
+  clearTimeout(settingsTimer);
+  settingsTimer = setTimeout(() => {
+    const data = structuredClone(state.settings);
+    queue('settings', async () => (await getClient()).from('settings').upsert({ data, updated_at: new Date().toISOString() }));
+  }, 500);
+}
+
+/** Can this day be changed right now? Future days never; with the lock on, only today and the 2 days before. */
+export function canEdit(day) {
+  const t = today();
+  if (day > t) return false;
+  if (!state.settings.lockPast) return true;
+  const d0 = new Date(), cut = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - 2);
+  const c = `${cut.getFullYear()}-${String(cut.getMonth() + 1).padStart(2, '0')}-${String(cut.getDate()).padStart(2, '0')}`;
+  return day >= c;
+}
+
+export function clearLocal() {
+  try { localStorage.removeItem(cacheKey()); } catch {}
+  state.user = null; state.habits = []; state.entries = new Map();
+  state.settings = structuredClone(DEFAULT_SETTINGS); state.loadedYears = new Set();
+}

@@ -1,0 +1,59 @@
+# Habit tracker
+
+A monthly habit tracker that looks like a printed habit card: write your habits down the side, mark each day's box, and keep your progress in the cloud.
+
+**Live site:** https://priyanshuraj1024.github.io/habit-tracker/
+
+Built with plain HTML, CSS and JavaScript (ES modules, no build step), hosted on GitHub Pages, with [Supabase](https://supabase.com) for sign-in and the database.
+
+## Project layout
+
+```
+index.html          the single page
+css/styles.css      all styling (theme colours are CSS variables)
+js/app.js           start-up, sign-in state, page switching
+js/auth.js          sign in / create account / reset password screens
+js/store.js         all data: habits, marks, settings, saving to Supabase
+js/tracker.js       the card: month tabs, grid, marking boxes, the lock
+js/settings.js      the settings page
+js/study.js         study mode page
+js/marks.js         the cross / tick / sketch drawings
+js/theme.js         turns settings into CSS variables
+js/dates.js         date helpers
+js/config.js        Supabase project URL + anon key
+supabase/schema.sql database tables and security rules
+```
+
+## How it works
+
+- **Marking:** tap a box = done, tap again = clear. Right-click (Mac) or long-press (phone) = rest day, which doesn't break a streak.
+- **Lock:** when locked, only today and the 2 days before can be changed. Unlock from the button on the card or in Settings.
+- **Habits carry over** to every month. Archive a habit to take it off the card but keep its history.
+- **Saving:** changes show instantly and save to Supabase in the background. If you're offline they retry until they get through. You stay signed in on each device until you sign out.
+- **Privacy:** every table uses Row Level Security, so each account can only read and write its own rows.
+
+## Setup (one time)
+
+1. Create a Supabase project, open **SQL Editor**, paste `supabase/schema.sql`, and run it.
+2. In **Authentication → URL Configuration**, set the Site URL to `https://priyanshuraj1024.github.io/habit-tracker/` and add the same address under Redirect URLs.
+3. Put the project's URL and **anon public** key into `js/config.js`. Never commit the `service_role` key.
+
+Without a URL and key the app runs in demo mode, saving to the browser only.
+
+## Running it locally
+
+```bash
+cd habit-tracker
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+(ES modules need a local server; opening index.html directly won't work.)
+
+## Roadmap
+
+- [x] Phase 1: sign-in, card, carry-over habits, rest days, past-days lock, study mode button
+- [ ] Phase 2: themes, colours, lines, borders, box shapes, marks, fonts
+- [ ] Phase 3: count / timed habits, weekly goals, notes on a day
+- [ ] Phase 4: stats, graphs, year heatmap, badges
+- [ ] Phase 5: study mode (subjects, CAT-1 / CAT-2 / FAT countdowns)
+- [ ] Phase 6: install as an app, open-app nudges, printable card
