@@ -1,9 +1,9 @@
 // Settings page. Phase 1: habits, the past-days lock, card basics and account.
 // Themes, colours, lines, box shapes, marks and fonts arrive in Phase 2.
-import { state, allHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings } from './store.js';
-import { DEMO } from './supabase.js';
-import { signOut } from './auth.js';
-import { esc } from './ui.js';
+import { state, allHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings } from './store.js?v=20261226003717';
+import { DEMO } from './supabase.js?v=20261226003717';
+import { signOut } from './auth.js?v=20261226003717';
+import { esc } from './ui.js?v=20261226003717';
 
 let root, armedDelete = null;
 

@@ -1,11 +1,11 @@
 // Starts the app: checks sign-in, loads data, switches between pages.
-import { DEMO, getClient } from './supabase.js';
-import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js';
-import { applyTheme } from './theme.js';
-import { showAuth, hideAuth } from './auth.js';
-import { mountTracker, renderTracker } from './tracker.js';
-import { mountSettings, renderSettings } from './settings.js';
-import { renderStudy } from './study.js';
+import { DEMO, getClient } from './supabase.js?v=20261226003717';
+import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js?v=20261226003717';
+import { applyTheme } from './theme.js?v=20261226003717';
+import { showAuth, hideAuth } from './auth.js?v=20261226003717';
+import { mountTracker, renderTracker } from './tracker.js?v=20261226003717';
+import { mountSettings, renderSettings } from './settings.js?v=20261226003717';
+import { renderStudy } from './study.js?v=20261226003717';
 
 const $ = s => document.querySelector(s);
 const VIEWS = ['tracker', 'settings', 'study'];
