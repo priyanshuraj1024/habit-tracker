@@ -46,6 +46,11 @@ create table if not exists public.day_notes (
   primary key (user_id, day)
 );
 
+-- ---------- let signed-in users reach these tables through the API ----------
+-- (the Row Level Security rules below still limit each user to their own rows)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.settings, public.habits, public.entries, public.day_notes to authenticated;
+
 -- ---------- Row Level Security ----------
 alter table public.settings  enable row level security;
 alter table public.habits    enable row level security;
