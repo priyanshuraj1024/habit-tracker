@@ -1,5 +1,5 @@
 // Creates the Supabase client (only when config.js has a project URL and key).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261226010032';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261226010921';
 
 export const DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY;
 

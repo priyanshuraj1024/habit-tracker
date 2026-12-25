@@ -1,12 +1,12 @@
 // Starts the app: checks sign-in, loads data, switches between pages.
-import { DEMO, getClient } from './supabase.js?v=20261226010032';
-import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js?v=20261226010032';
-import { applyTheme } from './theme.js?v=20261226010032';
-import { showAuth, hideAuth } from './auth.js?v=20261226010032';
-import { mountTracker, renderTracker } from './tracker.js?v=20261226010032';
-import { mountSettings, renderSettings } from './settings.js?v=20261226010032';
-import { renderStudy } from './study.js?v=20261226010032';
-import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261226010032';
+import { DEMO, getClient } from './supabase.js?v=20261226010921';
+import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js?v=20261226010921';
+import { applyTheme } from './theme.js?v=20261226010921';
+import { showAuth, hideAuth } from './auth.js?v=20261226010921';
+import { mountTracker, renderTracker } from './tracker.js?v=20261226010921';
+import { mountSettings, renderSettings } from './settings.js?v=20261226010921';
+import { mountStudy, renderStudy, resetStudy } from './study.js?v=20261226010921';
+import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261226010921';
 
 const $ = s => document.querySelector(s);
 const VIEWS = ['tracker', 'stats', 'settings', 'study'];
@@ -34,7 +34,7 @@ function render() {
   if (view === 'tracker') renderTracker();
   if (view === 'settings') renderSettings();
   if (view === 'stats') renderStats();
-  if (view === 'study') renderStudy($('#view-study'));
+  if (view === 'study') renderStudy();
 }
 
 async function openApp(user) {
@@ -45,6 +45,7 @@ async function openApp(user) {
     mountTracker($('#view-tracker'));
     mountSettings($('#view-settings'));
     mountStats($('#view-stats'));
+    mountStudy($('#view-study'));
     // tap a habit's name on the card to see its stats
     $('#view-tracker').addEventListener('click', e => {
       const n = e.target.closest('.hname'), id = n?.closest('[data-h]')?.dataset.h;
@@ -63,6 +64,7 @@ async function openApp(user) {
 
 function closeApp() {
   clearLocal();
+  resetStudy();
   $('#app').hidden = true;
   showAuth('signin');
 }

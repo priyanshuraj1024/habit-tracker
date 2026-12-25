@@ -39,7 +39,7 @@ supabase/schema.sql database tables and security rules
 
 ## Setup (one time)
 
-1. Create a Supabase project, open **SQL Editor**, paste `supabase/schema.sql`, and run it.
+1. Create a Supabase project, open **SQL Editor**, and run `supabase/schema.sql`, then `supabase/002_study_mode.sql`.
 2. In **Authentication → URL Configuration**, set the Site URL to `https://priyanshuraj1024.github.io/habit-tracker/` and add the same address under Redirect URLs.
 3. Put the project's URL and **anon public** key into `js/config.js`. Never commit the `service_role` key.
 
@@ -60,5 +60,5 @@ python3 -m http.server 8000
 - [x] Phase 2: themes, colours, page background, lines, box shapes, card frame, marks, fonts (all saved to your account)
 - [x] Phase 3: count / timed habits, weekly goals, notes on a day
 - [x] Phase 4: stats (per habit and combined), year map, monthly and weekday graphs, quick facts, badges
-- [ ] Phase 5: study mode (subjects, CAT-1 / CAT-2 / FAT countdowns)
+- [x] Phase 5: study mode (terms, subjects, exam dates and scores, countdowns, modules, study-time log)
 - [ ] Phase 6: install as an app, open-app nudges, printable card

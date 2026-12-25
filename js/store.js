@@ -2,8 +2,8 @@
 // The UI changes `state` instantly, then the change is saved to Supabase in the background.
 // A copy is cached in localStorage so the card shows immediately when the app opens.
 
-import { getClient, DEMO } from './supabase.js?v=20261226010032';
-import { today } from './dates.js?v=20261226010032';
+import { getClient, DEMO } from './supabase.js?v=20261226010921';
+import { today } from './dates.js?v=20261226010921';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',
@@ -35,6 +35,7 @@ export const DEFAULT_SETTINGS = {
   inkMode: 'habit',        // habit = each habit its own colour, one = single colour
   ink: '#d6403a',
   weekStart: 1,
+  studyTerm: null,         // which study-mode term is open
   layout: 'rows',          // rows = habits down the side, cols = habits across the top (dates go down)
 };
 
@@ -129,6 +130,10 @@ async function pump(key) {
 addEventListener('online', () => [...pending.keys()].forEach(pump));
 
 export const hasUnsaved = () => pending.size + running.size > 0;
+
+/** Save something in the background with the same retry rules (used by Study mode). */
+export const saveLater = (key, fn) => queue(key, fn);
+export { emit as notifyChange };
 
 /* ---------- loading ---------- */
 export async function load(user) {
