@@ -2,8 +2,8 @@
 // The UI changes `state` instantly, then the change is saved to Supabase in the background.
 // A copy is cached in localStorage so the card shows immediately when the app opens.
 
-import { getClient, DEMO } from './supabase.js?v=20261226004852';
-import { today } from './dates.js?v=20261226004852';
+import { getClient, DEMO } from './supabase.js?v=20261226005712';
+import { today } from './dates.js?v=20261226005712';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',
@@ -35,6 +35,7 @@ export const DEFAULT_SETTINGS = {
   inkMode: 'habit',        // habit = each habit its own colour, one = single colour
   ink: '#d6403a',
   weekStart: 1,
+  layout: 'rows',          // rows = habits down the side, cols = habits across the top (dates go down)
 };
 
 /** The colour a habit is drawn in, depending on the ink setting. */

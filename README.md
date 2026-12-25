@@ -31,6 +31,7 @@ supabase/schema.sql database tables and security rules
 - **Habit types:** tick (done / not), count (e.g. 8 glasses) or time (e.g. study 120 min). Count and time habits count as done when the goal is reached; partial days show the amount.
 - **Weekly goals:** e.g. gym 4× a week; the summary shows this week's progress.
 - **Notes:** the Notes row on the card holds one note per day.
+- **Layout:** habits in rows (like the printed card) or habits in columns with dates going down (Settings → Card layout).
 - **Habits carry over** to every month. Archive a habit to take it off the card but keep its history.
 - **Saving:** changes show instantly and save to Supabase in the background. If you're offline they retry until they get through. You stay signed in on each device until you sign out.
 - **Privacy:** every table uses Row Level Security, so each account can only read and write its own rows.

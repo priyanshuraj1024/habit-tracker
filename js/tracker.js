@@ -1,8 +1,8 @@
 // The tracker card: month tabs, the grid of days, marking boxes, notes.
-import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226004852';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261226004852';
-import { markSvg } from './marks.js?v=20261226004852';
-import { toast, esc, popover, closePopover } from './ui.js?v=20261226004852';
+import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226005712';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261226005712';
+import { markSvg } from './marks.js?v=20261226005712';
+import { toast, esc, popover, closePopover } from './ui.js?v=20261226005712';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };
@@ -109,14 +109,14 @@ function go(y, m) {
 /** Find which habit/day was tapped. Explains why when the day can't be changed. */
 function cellFrom(e, quiet) {
   const td = e.target.closest('td.c');
-  const tr = td?.closest('tr[data-h]');
-  if (!tr) return null;
+  const hid = td?.dataset.h || td?.closest('tr[data-h]')?.dataset.h;
+  if (!hid) return null;
   const day = dayStr(view.y, view.m, +td.dataset.d);
   if (!canEdit(day)) {
     if (!quiet) toast(day > today() ? "That day hasn't happened yet" : 'This day is locked. You can unlock past days in Settings.');
     return null;
   }
-  return { habit: tr.dataset.h, day };
+  return { habit: hid, day };
 }
 
 function toggle({ habit, day }, rest) {
@@ -170,6 +170,7 @@ function openAmount({ habit, day }, h, td) {
 function openNote(td) {
   const day = dayStr(view.y, view.m, +td.dataset.d);
   if (day > today()) return toast("That day hasn't happened yet");
+  if (!canEdit(day)) return toast('This day is locked. You can unlock past days in Settings.');
   const pop = popover(td, `
     <div class="pop-h"><b>Note</b><span>${prettyDay(day)}</span></div>
     <textarea id="note-text" maxlength="280" rows="3" placeholder="e.g. skipped, exam tomorrow">${esc(getNote(day))}</textarea>
@@ -202,8 +203,52 @@ function startAdd() {
   input.onblur = () => finish(true);
 }
 
-/** Builds the table. Also used by Settings for the live preview (live = false). */
-export function gridHTML({ y, m, habits, get, rows, live, days }) {
+/** What goes inside one habit/day box. Returns { html, done, title }. */
+function cellContent(x, d, ds, live, get) {
+  const s = state.settings, amounts = x.kind === 'count' || x.kind === 'time';
+  const e = live ? getEntry(x.id, ds) : (() => { const st = get(x.id, d); return st ? { status: st, amount: null } : null; })();
+  const done = live ? isDone(x, e) : e?.status === 1;
+  let html = '';
+  if (e?.status === 2) html = markSvg(2);
+  else if (done) html = markSvg(1, x.id + d, s.mark, s.wobble);
+  else if (amounts && e?.status === 1 && e.amount != null) html = `<span class="part">${esc(shortAmount(x, e.amount))}</span>`;
+  const title = amounts && e?.status === 1 && e.amount != null ? ` title="${esc(fmtAmount(x, e.amount))}"` : '';
+  return { html, done, title };
+}
+
+/** Builds the table in the chosen layout. Also used by Settings for the live preview (live = false). */
+export function gridHTML(o) {
+  return state.settings.layout === 'cols' ? gridColsHTML(o) : gridRowsHTML(o);
+}
+
+/** Habits across the top, dates going down. */
+function gridColsHTML({ y, m, habits, get, live, days }) {
+  const s = state.settings, n = days || daysInMonth(y, m), t = today();
+  const addCol = live && habits.length < 12;
+  let h = `<colgroup><col class="cd">${habits.map(() => '<col>').join('')}${live ? '<col class="cnote">' : ''}${addCol ? '<col class="cadd">' : ''}</colgroup>`;
+  h += `<thead><tr><th class="hn" scope="col">Date</th>${habits.map(x =>
+    `<th class="hh" scope="col" style="--hc:${esc(inkOf(x))}"><span class="hname">${esc(x.name)}</span>${live ? habitTags(x) : ''}</th>`).join('')}${live ? '<th class="hh nlabel" scope="col">Notes</th>' : ''}${addCol ? '<th class="hh"><button class="add" id="addb">+ Add</button></th>' : ''}</tr></thead><tbody>`;
+  const counts = habits.map(() => 0);
+  for (let d = 1; d <= n; d++) {
+    const wd = new Date(y, m, d).getDay(), ds = dayStr(y, m, d);
+    const we = s.weekends && (wd === 0 || wd === 6), td = s.highlightToday && ds === t, ro = live && !canEdit(ds), fu = ds > t;
+    const cls = `${we ? ' we' : ''}${td ? ' td' : ''}`;
+    h += `<tr class="${cls.trim()}"><th class="dt${cls}" scope="row">${d}${s.weekdays ? ` <i>${WEEKDAY_LETTERS[wd]}</i>` : ''}</th>`;
+    habits.forEach((x, i) => {
+      const c = cellContent(x, d, ds, live, get);
+      if (c.done) counts[i]++;
+      h += `<td class="c${cls}${ro ? ' ro' : ''}${fu && live ? ' fu' : ''}" data-h="${esc(x.id)}" data-d="${d}" style="--hc:${esc(inkOf(x))}"${c.title}>${c.html}</td>`;
+    });
+    if (live) { const note = getNote(ds); h += `<td class="note${cls}${fu ? ' fu' : ''}" data-d="${d}"${note ? ` title="${esc(note)}"` : ''}>${note ? NOTE_ICON : ''}</td>`; }
+    if (addCol) h += `<td class="c${cls}"></td>`;
+    h += '</tr>';
+  }
+  h += `</tbody><tfoot><tr><th class="tot" scope="row">Done</th>${habits.map((x, i) => `<td class="tot" style="--hc:${esc(inkOf(x))}">${counts[i] || ''}</td>`).join('')}${live ? '<td class="tot"></td>' : ''}${addCol ? '<td class="tot"></td>' : ''}</tr></tfoot>`;
+  return h;
+}
+
+/** Habits down the side, dates across the top (like the printed card). */
+function gridRowsHTML({ y, m, habits, get, rows, live, days }) {
   const s = state.settings, n = days || daysInMonth(y, m), t = today();
   const cols = [];
   let h = `<colgroup><col class="cn">${'<col>'.repeat(n)}<col class="ct"></colgroup><thead><tr><th class="hn" scope="col">Habit</th>`;
@@ -217,19 +262,10 @@ export function gridHTML({ y, m, habits, get, rows, live, days }) {
 
   for (const x of habits) {
     let count = 0, cells = '';
-    const amounts = x.kind === 'count' || x.kind === 'time';
     for (let d = 1; d <= n; d++) {
-      const c = cols[d];
-      // live grid reads real entries; the preview passes simple 0/1/2 states
-      const e = live ? getEntry(x.id, c.ds) : (() => { const st = get(x.id, d); return st ? { status: st, amount: null } : null; })();
-      const done = live ? isDone(x, e) : e?.status === 1;
-      if (done) count++;
-      let inner = '';
-      if (e?.status === 2) inner = markSvg(2);
-      else if (done) inner = markSvg(1, x.id + d, s.mark, s.wobble);
-      else if (amounts && e?.status === 1) inner = `<span class="part" title="${esc(fmtAmount(x, e.amount))}">${esc(shortAmount(x, e.amount))}</span>`;
-      const tip = amounts && e?.status === 1 ? ` title="${esc(fmtAmount(x, e.amount))}"` : '';
-      cells += `<td class="c${c.we ? ' we' : ''}${c.td ? ' td' : ''}${c.ro ? ' ro' : ''}${c.fu && live ? ' fu' : ''}" data-d="${d}"${tip}>${inner}</td>`;
+      const c = cols[d], cc = cellContent(x, d, c.ds, live, get);
+      if (cc.done) count++;
+      cells += `<td class="c${c.we ? ' we' : ''}${c.td ? ' td' : ''}${c.ro ? ' ro' : ''}${c.fu && live ? ' fu' : ''}" data-d="${d}"${cc.title}>${cc.html}</td>`;
     }
     h += `<tr data-h="${esc(x.id)}" style="--hc:${esc(inkOf(x))}"><th class="nm" scope="row"><span class="hname">${esc(x.name)}</span>${live ? habitTags(x) : ''}</th>${cells}<td class="tot">${count || ''}</td></tr>`;
   }
@@ -268,7 +304,7 @@ export function renderTracker() {
   // on small screens, bring today's column into view when a month is first shown
   if (scrolledFor !== ym) {
     scrolledFor = ym;
-    const sheet = root.querySelector('.sheet'), th = grid.querySelector('thead th.td');
+    const sheet = root.querySelector('.sheet'), th = s.layout === 'cols' ? null : grid.querySelector('thead th.td');
     sheet.scrollLeft = th && sheet.scrollWidth > sheet.clientWidth ? Math.max(0, th.offsetLeft - sheet.clientWidth * 0.6) : 0;
   }
 

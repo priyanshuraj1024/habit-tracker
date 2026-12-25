@@ -1,13 +1,13 @@
 // Settings page: every look-and-feel option, the past-days lock, habits and account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226004852';
-import { DEMO } from './supabase.js?v=20261226004852';
-import { signOut } from './auth.js?v=20261226004852';
-import { esc } from './ui.js?v=20261226004852';
-import { PRESETS, COLOR_FIELDS } from './theme.js?v=20261226004852';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226004852';
-import { gridHTML } from './tracker.js?v=20261226004852';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226005712';
+import { DEMO } from './supabase.js?v=20261226005712';
+import { signOut } from './auth.js?v=20261226005712';
+import { esc } from './ui.js?v=20261226005712';
+import { PRESETS, COLOR_FIELDS } from './theme.js?v=20261226005712';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226005712';
+import { gridHTML } from './tracker.js?v=20261226005712';
 
 const NAME_FONTS = ['Caveat', 'Permanent Marker', 'Patrick Hand', 'Kalam', 'Gochi Hand', 'Inter', 'Montserrat', 'Space Mono'];
 const HEAD_FONTS = ['Montserrat', 'Inter', 'Space Mono', 'Permanent Marker', 'Kalam', 'Caveat'];
@@ -116,7 +116,7 @@ function renderPreview() {
   const habits = mine.length ? mine : [{ id: 'a', name: 'Read 10 min', color: '#d6403a' }, { id: 'b', name: 'Walk', color: '#2f63d6' }, { id: 'c', name: 'Study 2 hr', color: '#2f9a55' }];
   const pattern = [[1,1,1,0,1,1,1,1,0,1,1,1,2,1], [1,0,1,1,1,0,0,1,1,1,0,1,1,1], [0,1,1,1,0,1,1,0,1,1,1,1,0,1]];
   root.querySelector('#pgrid').innerHTML = gridHTML({
-    y: now.getFullYear(), m: now.getMonth(), habits, rows: 3, live: false, days: 14,
+    y: now.getFullYear(), m: now.getMonth(), habits, rows: 3, live: false, days: s.layout === 'cols' ? 7 : 14,
     get: (id, d) => pattern[habits.findIndex(h => h.id === id)]?.[d - 1] || 0,
   });
 }
@@ -195,7 +195,10 @@ export function renderSettings(force) {
 
     <div class="pan">
       <h2>Card layout</h2>
-      <p class="sub">What the grid shows.</p>
+      <p class="sub">How the grid is arranged and what it shows.</p>
+      <h3>Layout</h3>
+      ${seg('layout', [['rows', 'Habits in rows'], ['cols', 'Habits in columns']])}
+      <p class="msg">${s.layout === 'cols' ? 'Habits across the top, dates going down. Works well on a phone.' : 'Habits down the side, dates across the top, like the printed card.'}</p>
       ${check('weekdays', 'Weekday letters under the dates')}
       ${check('weekends', 'Shade weekends')}
       ${check('highlightToday', 'Highlight today')}
