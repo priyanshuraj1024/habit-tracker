@@ -1,22 +1,22 @@
 // Settings page: every look-and-feel option, the past-days lock, habits and account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226011833';
-import { DEMO } from './supabase.js?v=20261226011833';
-import { signOut } from './auth.js?v=20261226011833';
-import { esc } from './ui.js?v=20261226011833';
-import { PRESETS, COLOR_FIELDS, loadAllFonts } from './theme.js?v=20261226011833';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226011833';
-import { gridHTML } from './tracker.js?v=20261226011833';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226212619';
+import { DEMO } from './supabase.js?v=20261226212619';
+import { signOut } from './auth.js?v=20261226212619';
+import { esc } from './ui.js?v=20261226212619';
+import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261226212619';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226212619';
+import { gridHTML } from './tracker.js?v=20261226212619';
 
-const NAME_FONTS = ['Caveat', 'Permanent Marker', 'Patrick Hand', 'Kalam', 'Gochi Hand', 'Inter', 'Montserrat', 'Space Mono'];
-const HEAD_FONTS = ['Montserrat', 'Inter', 'Space Mono', 'Permanent Marker', 'Kalam', 'Caveat'];
+let fontGroup = 0;   // which font group is open in the picker
+let themeGroup = -1; // -1 = the group holding the current theme
 // settings that "Reset look" puts back (habits, lock and week start are left alone)
 const LOOK_KEYS = ['theme', 'colors', 'mark', 'pen', 'wobble', 'nameFont', 'nameSize', 'nameCase', 'title', 'weekdays', 'weekends', 'highlightToday', 'rows',
   'bgStyle', 'lineWidth', 'lineStyle', 'boxShape', 'boxGap', 'rowHeight', 'cardRadius', 'cardShadow', 'cardBorder', 'tabShape', 'headFont', 'inkMode', 'ink'];
 const PX = ['lineWidth', 'cardRadius', 'boxGap', 'rowHeight', 'nameSize'];
 
-let root, armedDelete = null, armedReset = false;
+let root, armedDelete = null, armedReset = false, fontGroupSet = false;
 
 /* ---------- install help, per device ---------- */
 function installHelp() {
@@ -66,6 +66,14 @@ export function mountSettings(el) {
     if (b.dataset.theme) {
       const { name, ...colors } = PRESETS[b.dataset.theme];
       return updateSettings({ theme: b.dataset.theme, colors });
+    }
+    if (b.dataset.tgroup) { themeGroup = +b.dataset.tgroup; return renderSettings(true); }
+    if (b.dataset.fgroup) { fontGroup = +b.dataset.fgroup; return renderSettings(true); }
+    if (b.id === 'surprise') {
+      const keys = Object.keys(PRESETS).filter(k => k !== state.settings.theme), k = keys[Math.floor(Math.random() * keys.length)];
+      const { name, ...colors } = PRESETS[k];
+      themeGroup = -1;
+      return updateSettings({ theme: k, colors });
     }
     if (b.id === 'reset-look') {
       if (!armedReset) { armedReset = true; return renderSettings(true); }
@@ -151,13 +159,21 @@ export function renderSettings(force) {
   if (!force && a && root.contains(a) && a.matches('input:not([type=checkbox]):not([type=radio]), select')) return;
 
   const s = state.settings, list = allHabits();
+  if (!fontGroupSet) { fontGroupSet = true; fontGroup = Math.max(0, FONT_GROUPS.findIndex(([, l]) => l.some(([f]) => f === s.nameFont))); }
   const keepScroll = scrollY;
   root.querySelector('#spanels').innerHTML = `
     <div class="pan wide">
       <h2>Theme</h2>
-      <p class="sub">Start from a ready-made look, then change anything below. Everything saves to your account automatically.</p>
-      <div class="sw">${Object.entries(PRESETS).map(([k, p]) => `<button class="pre" data-theme="${k}" aria-pressed="${s.theme === k}"><i style="background:${p.desk}"><u style="background:${p.frame}"></u><s style="background:${p.card};box-shadow:inset 0 0 0 2px ${p.accent}"></s></i>${p.name}</button>`).join('')}</div>
-      <div class="row" style="margin-top:8px"><button class="btn sm${armedReset ? ' danger sure' : ''}" id="reset-look">${armedReset ? 'Tap again to reset every look setting' : 'Reset look to default'}</button></div>
+      <p class="sub">${Object.keys(PRESETS).length} ready-made looks in ${THEME_GROUPS.length} groups. Pick one, then change anything below. Everything saves to your account automatically.</p>
+      ${(() => {
+        const cur = THEME_GROUPS.findIndex(([, g]) => s.theme in g), open = themeGroup >= 0 ? themeGroup : Math.max(0, cur);
+        return `<div class="seg grp" role="tablist">${THEME_GROUPS.map(([n], i) => `<button type="button" data-tgroup="${i}" aria-pressed="${i === open}">${n}${i === cur ? ' •' : ''}</button>`).join('')}</div>
+          <div class="sw">${Object.entries(THEME_GROUPS[open][1]).map(([k, p]) => `<button class="pre" data-theme="${k}" aria-pressed="${s.theme === k}"><i style="background:${p.desk}"><u style="background:${p.frame}"></u><s style="background:${p.card};box-shadow:inset 0 0 0 2px ${p.accent}"><b style="background:${p.accent}"></b></s></i>${p.name}</button>`).join('')}</div>`;
+      })()}
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" id="surprise">🎲 Surprise me</button>
+        <button class="btn sm${armedReset ? ' danger sure' : ''}" id="reset-look">${armedReset ? 'Tap again to reset every look setting' : 'Reset look to default'}</button>
+      </div>
     </div>
 
     <div class="pan">
@@ -191,7 +207,7 @@ export function renderSettings(force) {
       ${seg('tabShape', [['square', 'Labels'], ['round', 'Pills'], ['text', 'Just text']])}
       <h3>Title</h3>
       <label class="row"><input type="text" id="title" maxlength="30" value="${esc(s.title)}" aria-label="Card title" style="flex:1"></label>
-      <label class="row">Title font <select data-k="headFont">${HEAD_FONTS.map(f => `<option ${s.headFont === f ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
+      <label class="row">Title font <select data-k="headFont">${FONT_GROUPS.map(([g, list]) => `<optgroup label="${g}">${list.map(([f]) => `<option ${s.headFont === f ? 'selected' : ''}>${f}</option>`).join('')}</optgroup>`).join('')}</select></label>
     </div>
 
     <div class="pan">
@@ -207,8 +223,14 @@ export function renderSettings(force) {
 
     <div class="pan">
       <h2>Habit names</h2>
-      <p class="sub">The handwriting on the left of the card.</p>
-      <div class="sw">${NAME_FONTS.map(f => `<button class="opt f" data-set="nameFont" data-val="${f}" aria-pressed="${s.nameFont === f}" style="font-family:'${f}'">Walk<small>${f}</small></button>`).join('')}</div>
+      <p class="sub">${FONT_GROUPS.reduce((a, [, l]) => a + l.length, 0)} fonts for the writing on the card. Tap one to use it.</p>
+      ${(() => {
+        const sample = esc(activeHabits()[0]?.name || 'Read 10 min');
+        const cur = FONT_GROUPS.findIndex(([, l]) => l.some(([f]) => f === s.nameFont));
+        return `<div class="seg grp" role="tablist">${FONT_GROUPS.map(([n, l], i) => `<button type="button" data-fgroup="${i}" aria-pressed="${i === fontGroup}">${n} (${l.length})${i === cur ? ' •' : ''}</button>`).join('')}</div>
+          <div class="fonts">${FONT_GROUPS[fontGroup][1].map(([f]) => `<button class="opt f" data-set="nameFont" data-val="${f}" aria-pressed="${s.nameFont === f}"><span style="font-family:'${f}';font-size:${Math.round(22 * fontScale(f))}px">${sample}</span><small>${f}</small></button>`).join('')}</div>`;
+      })()}
+      <p class="msg">Current: <b>${esc(s.nameFont)}</b>. Sizes are evened out so every font looks about the same size.</p>
       ${range('nameSize', 'Size', 14, 30, 1)}
       <h3>Capitals</h3>
       ${seg('nameCase', [['upper', 'UPPERCASE'], ['none', 'As typed'], ['title', 'Title Case'], ['lower', 'lowercase']])}
