@@ -1,10 +1,10 @@
 // Study mode: terms (semesters) → subjects → exams, modules and a study-time log.
 // Lives on its own page so the main habit tracker stays clean.
-import { getClient, DEMO } from './supabase.js?v=20261226212619';
-import { state, saveLater, updateSettings, canEdit, HABIT_COLORS } from './store.js?v=20261226212619';
-import { MONTHS, MONTHS_LONG, WEEKDAY_LETTERS, dayStr, daysInMonth, today, addDays, toDate, pad } from './dates.js?v=20261226212619';
-import { esc, toast, popover } from './ui.js?v=20261226212619';
-import { weekStartOf } from './tracker.js?v=20261226212619';
+import { getClient, DEMO } from './supabase.js?v=20261226212716';
+import { state, saveLater, updateSettings, canEdit, HABIT_COLORS } from './store.js?v=20261226212716';
+import { MONTHS, MONTHS_LONG, WEEKDAY_LETTERS, dayStr, daysInMonth, today, addDays, toDate, pad } from './dates.js?v=20261226212716';
+import { esc, toast, popover } from './ui.js?v=20261226212716';
+import { weekStartOf } from './tracker.js?v=20261226212716';
 
 /* ======================= data ======================= */
 const S = { terms: [], subjects: [], log: new Map(), loadedFor: null, missingTables: false };

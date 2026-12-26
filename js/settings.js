@@ -1,13 +1,13 @@
 // Settings page: every look-and-feel option, the past-days lock, habits and account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226212619';
-import { DEMO } from './supabase.js?v=20261226212619';
-import { signOut } from './auth.js?v=20261226212619';
-import { esc } from './ui.js?v=20261226212619';
-import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261226212619';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226212619';
-import { gridHTML } from './tracker.js?v=20261226212619';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226212716';
+import { DEMO } from './supabase.js?v=20261226212716';
+import { signOut } from './auth.js?v=20261226212716';
+import { esc } from './ui.js?v=20261226212716';
+import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261226212716';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226212716';
+import { gridHTML } from './tracker.js?v=20261226212716';
 
 let fontGroup = 0;   // which font group is open in the picker
 let themeGroup = -1; // -1 = the group holding the current theme
