@@ -1,5 +1,5 @@
 // Turns the saved settings into the page's look (CSS variables + a few data attributes).
-import { state } from './store.js?v=20261226212716';
+import { state } from './store.js?v=20261226214020';
 
 const valid = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888';
 const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
@@ -158,8 +158,23 @@ export function applyTheme() {
   el.dataset.box = ['square', 'rounded', 'circle'].includes(s.boxShape) ? s.boxShape : 'square';
   el.dataset.bg = ['solid', 'gradient', 'dots', 'grid'].includes(s.bgStyle) ? s.bgStyle : 'solid';
   el.dataset.tabs = ['square', 'round', 'text'].includes(s.tabShape) ? s.tabShape : 'square';
-  el.dataset.shadow = s.cardShadow ? 'on' : 'off';
-  el.dataset.border = s.cardBorder ? 'on' : 'off';
+  const pick = (v, list, d) => list.includes(v) ? v : d;
+  el.dataset.shadow = pick(s.shadow, ['none', 'soft', 'strong', 'hard'], 'soft');
+  el.dataset.outline = pick(s.outline, ['off', 'thin', 'thick'], 'off');
+  r.setProperty('--ocolor', `var(--${pick(s.outlineColor, ['frame', 'ink', 'accent'], 'frame')})`);
+  el.dataset.cw = pick(s.cardWidth, ['full', 'medium', 'narrow'], 'full');
+  el.dataset.pad = pick(s.cardPad, ['compact', 'comfy', 'spacious'], 'comfy');
+  el.dataset.tilt = String([-1, 0, 1].includes(+s.tilt) ? +s.tilt : 0);
+  el.dataset.deco = pick(s.deco, ['none', 'pin', 'tape', 'magnet'], 'none');
+  el.dataset.paper = pick(s.paper, ['plain', 'lined', 'dots', 'grid'], 'plain');
+  r.setProperty('--palpha', num(s.paperAlpha, 60, 100, 100) + '%');
+  r.setProperty('--blur', num(s.paperAlpha, 60, 100, 100) < 100 ? '10px' : '0px');
+  el.dataset.header = pick(s.headerStyle, ['solid', 'gradient', 'stripes', 'light'], 'solid');
+  el.dataset.talign = pick(s.titleAlign, ['left', 'center'], 'left');
+  el.dataset.tcase = pick(s.titleCase, ['upper', 'none'], 'upper');
+  r.setProperty('--tsize', num(s.titleSize, 12, 34, 17) + 'px');
+  r.setProperty('--tspace', { tight: '.02em', normal: '.12em', wide: '.3em' }[s.titleSpacing] || '.12em');
+  el.dataset.done = s.showDone === false ? 'off' : 'on';
   el.dataset.layout = s.layout === 'cols' ? 'cols' : 'rows';
   el.style.colorScheme = brightness(c.card) < 100 ? 'dark' : 'light';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', valid(c.desk));

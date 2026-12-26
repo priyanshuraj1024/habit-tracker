@@ -2,8 +2,8 @@
 // The UI changes `state` instantly, then the change is saved to Supabase in the background.
 // A copy is cached in localStorage so the card shows immediately when the app opens.
 
-import { getClient, DEMO } from './supabase.js?v=20261226212716';
-import { today } from './dates.js?v=20261226212716';
+import { getClient, DEMO } from './supabase.js?v=20261226214020';
+import { today } from './dates.js?v=20261226214020';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',
@@ -28,8 +28,26 @@ export const DEFAULT_SETTINGS = {
   boxGap: 3,               // space between boxes (rounded/circle only)
   rowHeight: 34,
   cardRadius: 18,
-  cardShadow: true,
-  cardBorder: false,
+  cardShadow: true,        // (old setting, replaced by `shadow`)
+  cardBorder: false,       // (old setting, replaced by `outline`)
+  // card frame
+  cardWidth: 'full',       // full | medium | narrow
+  cardPad: 'comfy',        // compact | comfy | spacious
+  shadow: 'soft',          // none | soft | strong | hard
+  outline: 'off',          // off | thin | thick
+  outlineColor: 'frame',   // frame | ink | accent
+  tilt: 0,                 // -1 | 0 | 1  (a slight angle, like a card on a desk)
+  deco: 'none',            // none | pin | tape | magnet
+  paper: 'plain',          // plain | lined | dots | grid
+  paperAlpha: 100,         // 70-100: below 100 the card turns see-through like frosted glass
+  // card header
+  headerStyle: 'solid',    // solid | gradient | stripes | light
+  titleAlign: 'left',      // left | center
+  titleSize: 17,
+  titleSpacing: 'normal',  // tight | normal | wide
+  titleCase: 'upper',      // upper | none
+  motto: '',               // optional line under the title
+  showDone: true,          // the Done column
   tabShape: 'square',      // square | round | text
   headFont: 'Montserrat',
   inkMode: 'habit',        // habit = each habit its own colour, one = single colour
@@ -93,6 +111,9 @@ function loadCache() {
 
 export function mergeSettings(s) {
   const d = structuredClone(DEFAULT_SETTINGS);
+  // carry over the old on/off shadow and outline choices
+  if (s && s.shadow === undefined && s.cardShadow === false) s = { ...s, shadow: 'none' };
+  if (s && s.outline === undefined && s.cardBorder === true) s = { ...s, outline: 'thin' };
   return { ...d, ...(s || {}), colors: { ...d.colors, ...((s && s.colors) || {}) } };
 }
 

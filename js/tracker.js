@@ -1,8 +1,8 @@
 // The tracker card: month tabs, the grid of days, marking boxes, notes.
-import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226212716';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261226212716';
-import { markSvg } from './marks.js?v=20261226212716';
-import { toast, esc, popover, closePopover } from './ui.js?v=20261226212716';
+import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226214020';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261226214020';
+import { markSvg } from './marks.js?v=20261226214020';
+import { toast, esc, popover, closePopover } from './ui.js?v=20261226214020';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };
@@ -53,9 +53,10 @@ export function mountTracker(el) {
   root = el;
   root.innerHTML = `
     <div class="nudge" id="nudge" hidden></div>
+    <div class="card-wrap"><span class="deco" aria-hidden="true"></span>
     <div class="card">
       <div class="band">
-        <div class="ttl" id="ttl"></div>
+        <div class="ttl-wrap"><div class="ttl" id="ttl"></div><div class="motto" id="motto"></div></div>
         <div class="yr">
           <button class="icon-btn" id="yp" aria-label="Previous year">‹</button>
           <b id="yv"></b>
@@ -64,7 +65,7 @@ export function mountTracker(el) {
         <div class="tabs" id="tabs" role="group" aria-label="Month"></div>
       </div>
       <div class="sheet scroll"><table class="g" id="grid"></table></div>
-    </div>
+    </div></div>
     <p class="hint" id="hint"></p>
     <div class="month-sum" id="msum"></div>
     <div class="bottom-bar"><a class="study-btn" href="#study">${BOOK_ICON} Study mode</a><button class="study-btn" id="print-btn">${PRINT_ICON} Print card</button></div>`;
@@ -340,6 +341,7 @@ export function renderTracker() {
 
   renderNudge();
   root.querySelector('#ttl').textContent = s.title || 'Habit tracker';
+  root.querySelector('#motto').textContent = s.motto || '';
   root.querySelector('#yv').textContent = y;
   root.querySelector('#tabs').innerHTML = MONTHS.map((n, i) => `<button data-m="${i}" aria-pressed="${i === m}">${n}</button>`).join('');
 

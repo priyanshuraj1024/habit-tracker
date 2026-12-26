@@ -1,20 +1,21 @@
 // Settings page: every look-and-feel option, the past-days lock, habits and account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226212716';
-import { DEMO } from './supabase.js?v=20261226212716';
-import { signOut } from './auth.js?v=20261226212716';
-import { esc } from './ui.js?v=20261226212716';
-import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261226212716';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226212716';
-import { gridHTML } from './tracker.js?v=20261226212716';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261226214020';
+import { DEMO } from './supabase.js?v=20261226214020';
+import { signOut } from './auth.js?v=20261226214020';
+import { esc } from './ui.js?v=20261226214020';
+import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261226214020';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261226214020';
+import { gridHTML } from './tracker.js?v=20261226214020';
 
 let fontGroup = 0;   // which font group is open in the picker
 let themeGroup = -1; // -1 = the group holding the current theme
 // settings that "Reset look" puts back (habits, lock and week start are left alone)
 const LOOK_KEYS = ['theme', 'colors', 'mark', 'pen', 'wobble', 'nameFont', 'nameSize', 'nameCase', 'title', 'weekdays', 'weekends', 'highlightToday', 'rows',
-  'bgStyle', 'lineWidth', 'lineStyle', 'boxShape', 'boxGap', 'rowHeight', 'cardRadius', 'cardShadow', 'cardBorder', 'tabShape', 'headFont', 'inkMode', 'ink'];
-const PX = ['lineWidth', 'cardRadius', 'boxGap', 'rowHeight', 'nameSize'];
+  'bgStyle', 'lineWidth', 'lineStyle', 'boxShape', 'boxGap', 'rowHeight', 'cardRadius', 'cardShadow', 'cardBorder', 'tabShape', 'headFont', 'inkMode', 'ink',
+  'cardWidth', 'cardPad', 'shadow', 'outline', 'outlineColor', 'tilt', 'deco', 'paper', 'paperAlpha', 'headerStyle', 'titleAlign', 'titleSize', 'titleSpacing', 'titleCase', 'motto', 'showDone'];
+const PX = ['lineWidth', 'cardRadius', 'boxGap', 'rowHeight', 'nameSize', 'titleSize'];
 
 let root, armedDelete = null, armedReset = false, fontGroupSet = false;
 
@@ -38,7 +39,7 @@ function installHelp() {
 const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) =>
   `<button type="button" data-set="${key}" data-val="${v}" aria-pressed="${String(state.settings[key]) === String(v)}">${l}</button>`).join('')}</div>`;
 const range = (key, label, min, max, step) =>
-  `<label class="rng"><span>${label}</span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${step}" value="${state.settings[key]}"><output>${state.settings[key]}${PX.includes(key) ? 'px' : ''}</output></label>`;
+  `<label class="rng"><span>${label}</span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${step}" value="${state.settings[key]}"><output>${state.settings[key]}${PX.includes(key) ? 'px' : key === 'paperAlpha' ? '%' : ''}</output></label>`;
 const check = (key, label) => `<label class="row"><input type="checkbox" data-k="${key}" ${state.settings[key] ? 'checked' : ''}> ${label}</label>`;
 
 export function mountSettings(el) {
@@ -50,7 +51,7 @@ export function mountSettings(el) {
   root.innerHTML = `
     <h1 class="page-title">Settings</h1>
     <div class="set-layout">
-      <div class="preview-wrap"><div class="card"><div class="band"><div class="ttl" id="pttl"></div><div class="yr"><b>Preview</b></div><div class="tabs" id="ptabs" aria-hidden="true"></div></div><div class="sheet scroll"><table class="g" id="pgrid"></table></div></div></div>
+      <div class="preview-wrap"><div class="card-wrap"><span class="deco" aria-hidden="true"></span><div class="card"><div class="band"><div class="ttl-wrap"><div class="ttl" id="pttl"></div><div class="motto" id="pmotto"></div></div><div class="yr"><b>Preview</b></div><div class="tabs" id="ptabs" aria-hidden="true"></div></div><div class="sheet scroll"><table class="g" id="pgrid"></table></div></div></div></div>
       <div class="panels" id="spanels"></div>
     </div>`;
 
@@ -101,7 +102,7 @@ export function mountSettings(el) {
     const t = e.target;
     if (t.dataset.color) return updateSettings({ theme: 'custom', colors: { ...state.settings.colors, [t.dataset.color]: t.value } });
     if (t.dataset.k && t.type === 'range') {
-      t.nextElementSibling.textContent = t.value + (PX.includes(t.dataset.k) ? 'px' : '');
+      t.nextElementSibling.textContent = t.value + (PX.includes(t.dataset.k) ? 'px' : t.dataset.k === 'paperAlpha' ? '%' : '');
       return updateSettings({ [t.dataset.k]: +t.value });
     }
     if (t.id === 'ink-color') return updateSettings({ ink: t.value, inkMode: 'one' });
@@ -113,6 +114,7 @@ export function mountSettings(el) {
     if (t.dataset.k && t.type === 'checkbox') return updateSettings({ [t.dataset.k]: t.checked });
     if (t.dataset.k && t.tagName === 'SELECT') return updateSettings({ [t.dataset.k]: t.value });
     if (t.id === 'title') return updateSettings({ title: t.value.trim() || 'Habit tracker' });
+    if (t.id === 'motto-input') return updateSettings({ motto: t.value.trim().slice(0, 60) });
     const row = t.closest('.he');
     if (row && t.dataset.f === 'kind') {
       const kind = t.value, patch = { kind };
@@ -140,6 +142,7 @@ export function mountSettings(el) {
 function renderPreview() {
   const s = state.settings, now = new Date();
   root.querySelector('#pttl').textContent = s.title || 'Habit tracker';
+  root.querySelector('#pmotto').textContent = s.motto || '';
   root.querySelector('#ptabs').innerHTML = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].map((m, i) => `<button tabindex="-1" aria-pressed="${i === 2}">${m}</button>`).join('');
   const mine = activeHabits().slice(0, 3);
   const habits = mine.length ? mine : [{ id: 'a', name: 'Read 10 min', color: '#d6403a' }, { id: 'b', name: 'Walk', color: '#2f63d6' }, { id: 'c', name: 'Study 2 hr', color: '#2f9a55' }];
@@ -198,16 +201,51 @@ export function renderSettings(force) {
     </div>
 
     <div class="pan">
-      <h2>Card</h2>
-      <p class="sub">The card's frame, title and month tabs.</p>
+      <h2>Card frame</h2>
+      <p class="sub">The shape of the card and what it sits on.</p>
+      <h3>Width</h3>
+      ${seg('cardWidth', [['full', 'Full'], ['medium', 'Medium'], ['narrow', 'Narrow']])}
+      <h3>Spacing inside</h3>
+      ${seg('cardPad', [['compact', 'Compact'], ['comfy', 'Comfy'], ['spacious', 'Spacious']])}
       ${range('cardRadius', 'Corner roundness', 0, 40, 2)}
-      ${check('cardShadow', 'Shadow under the card')}
-      ${check('cardBorder', 'Outline around the card')}
-      <h3>Month tabs</h3>
-      ${seg('tabShape', [['square', 'Labels'], ['round', 'Pills'], ['text', 'Just text']])}
+      <h3>Shadow</h3>
+      ${seg('shadow', [['none', 'None'], ['soft', 'Soft'], ['strong', 'Strong'], ['hard', 'Hard (pop-art)']])}
+      <h3>Outline</h3>
+      ${seg('outline', [['off', 'Off'], ['thin', 'Thin'], ['thick', 'Thick']])}
+      ${s.outline !== 'off' ? `<div style="margin-top:6px">${seg('outlineColor', [['frame', 'Header colour'], ['ink', 'Text colour'], ['accent', 'Highlight']])}</div>` : ''}
+      <h3>Angle</h3>
+      ${seg('tilt', [[-1, 'Tilted left'], [0, 'Straight'], [1, 'Tilted right']])}
+      <h3>On top of the card</h3>
+      ${seg('deco', [['none', 'Nothing'], ['pin', 'Pin'], ['tape', 'Tape'], ['magnet', 'Magnet']])}
+    </div>
+
+    <div class="pan">
+      <h2>Card paper</h2>
+      <p class="sub">The surface you mark on.</p>
+      <h3>Texture</h3>
+      ${seg('paper', [['plain', 'Plain'], ['lined', 'Lined'], ['dots', 'Dotted'], ['grid', 'Grid']])}
+      ${range('paperAlpha', 'See-through', 60, 100, 5)}
+      <p class="msg">Below 100 the card becomes frosted glass and the page background shows through (looks great with Gradient, Dots or Grid paper backgrounds).</p>
+      <h3>Columns</h3>
+      ${check('showDone', 'Show the Done column (total per habit)')}
+    </div>
+
+    <div class="pan">
+      <h2>Card header</h2>
+      <p class="sub">The top strip with the title and months.</p>
+      <h3>Style</h3>
+      ${seg('headerStyle', [['solid', 'Solid'], ['gradient', 'Gradient'], ['stripes', 'Stripes'], ['light', 'Light']])}
       <h3>Title</h3>
       <label class="row"><input type="text" id="title" maxlength="30" value="${esc(s.title)}" aria-label="Card title" style="flex:1"></label>
       <label class="row">Title font <select data-k="headFont">${FONT_GROUPS.map(([g, list]) => `<optgroup label="${g}">${list.map(([f]) => `<option ${s.headFont === f ? 'selected' : ''}>${f}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      ${range('titleSize', 'Title size', 12, 34, 1)}
+      <div class="row">${seg('titleAlign', [['left', 'Left'], ['center', 'Centred']])} ${seg('titleCase', [['upper', 'CAPITALS'], ['none', 'As typed']])}</div>
+      <h3>Letter spacing</h3>
+      ${seg('titleSpacing', [['tight', 'Tight'], ['normal', 'Normal'], ['wide', 'W i d e']])}
+      <h3>Motto under the title</h3>
+      <label class="row"><input type="text" id="motto-input" maxlength="60" value="${esc(s.motto || '')}" placeholder="e.g. Don't break the chain" aria-label="Motto" style="flex:1"></label>
+      <h3>Month tabs</h3>
+      ${seg('tabShape', [['square', 'Labels'], ['round', 'Pills'], ['text', 'Just text']])}
     </div>
 
     <div class="pan">
