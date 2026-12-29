@@ -1,12 +1,12 @@
 // Starts the app: checks sign-in, loads data, switches between pages.
-import { DEMO, getClient } from './supabase.js?v=20261230001227';
-import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js?v=20261230001227';
-import { applyTheme } from './theme.js?v=20261230001227';
-import { showAuth, hideAuth } from './auth.js?v=20261230001227';
-import { mountTracker, renderTracker } from './tracker.js?v=20261230001227';
-import { mountSettings, renderSettings } from './settings.js?v=20261230001227';
-import { mountStudy, renderStudy, resetStudy } from './study.js?v=20261230001227';
-import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261230001227';
+import { DEMO, getClient } from './supabase.js?v=20261230001659';
+import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js?v=20261230001659';
+import { applyTheme } from './theme.js?v=20261230001659';
+import { showAuth, hideAuth } from './auth.js?v=20261230001659';
+import { mountTracker, renderTracker, jumpToToday } from './tracker.js?v=20261230001659';
+import { mountSettings, renderSettings } from './settings.js?v=20261230001659';
+import { mountStudy, renderStudy, resetStudy } from './study.js?v=20261230001659';
+import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261230001659';
 
 const $ = s => document.querySelector(s);
 const VIEWS = ['tracker', 'stats', 'settings', 'study'];
@@ -54,7 +54,13 @@ async function openApp(user) {
     onChange(render);
     addEventListener('hashchange', route);
     // coming back to the app (e.g. after using it on your phone) pulls the latest data
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+    // coming back to the app: jump to today, then pull the latest from the cloud
+    let hiddenAt = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+      if (view === 'tracker' && Date.now() - hiddenAt > 60000) jumpToToday(); // away for over a minute
+      refresh();
+    });
     addEventListener('beforeunload', e => { if (hasUnsaved()) e.preventDefault(); });
   }
   route();

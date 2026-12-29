@@ -1,20 +1,20 @@
 // Settings page: every look-and-feel option, the past-days lock, habits and account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261230001227';
-import { DEMO } from './supabase.js?v=20261230001227';
-import { signOut } from './auth.js?v=20261230001227';
-import { esc } from './ui.js?v=20261230001227';
-import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261230001227';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261230001227';
-import { gridHTML } from './tracker.js?v=20261230001227';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261230001659';
+import { DEMO } from './supabase.js?v=20261230001659';
+import { signOut } from './auth.js?v=20261230001659';
+import { esc } from './ui.js?v=20261230001659';
+import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261230001659';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261230001659';
+import { gridHTML } from './tracker.js?v=20261230001659';
 
 let fontGroup = 0;   // which font group is open in the picker
 let themeGroup = -1; // -1 = the group holding the current theme
 // settings that "Reset look" puts back (habits, lock and week start are left alone)
 const LOOK_KEYS = ['theme', 'colors', 'mark', 'pen', 'wobble', 'nameFont', 'nameSize', 'nameCase', 'title', 'weekdays', 'weekends', 'highlightToday', 'rows',
   'bgStyle', 'lineWidth', 'lineStyle', 'boxShape', 'boxGap', 'rowHeight', 'cardRadius', 'cardShadow', 'cardBorder', 'tabShape', 'headFont', 'inkMode', 'ink',
-  'cardWidth', 'cardPad', 'shadow', 'outline', 'outlineColor', 'tilt', 'deco', 'paper', 'paperAlpha', 'headerStyle', 'titleAlign', 'titleSize', 'titleSpacing', 'titleCase', 'motto', 'showDone'];
+  'cardWidth', 'cardPad', 'shadow', 'outline', 'outlineColor', 'tilt', 'deco', 'paper', 'paperAlpha', 'headerStyle', 'titleAlign', 'titleSize', 'titleSpacing', 'titleCase', 'motto', 'showDone', 'nameCol', 'nameWrap'];
 const PX = ['lineWidth', 'cardRadius', 'boxGap', 'rowHeight', 'nameSize', 'titleSize'];
 
 let root, armedDelete = null, armedReset = false, fontGroupSet = false;
@@ -102,6 +102,11 @@ export function mountSettings(el) {
     const t = e.target;
     if (t.dataset.color) return updateSettings({ theme: 'custom', colors: { ...state.settings.colors, [t.dataset.color]: t.value } });
     if (t.dataset.k && t.type === 'range') {
+      if (t.dataset.k === 'nameCol') {
+        const v = +t.value < 80 ? 0 : +t.value;
+        t.nextElementSibling.textContent = v ? v + 'px' : 'Auto';
+        return updateSettings({ nameCol: v });
+      }
       t.nextElementSibling.textContent = t.value + (PX.includes(t.dataset.k) ? 'px' : t.dataset.k === 'paperAlpha' ? '%' : '');
       return updateSettings({ [t.dataset.k]: +t.value });
     }
@@ -270,6 +275,11 @@ export function renderSettings(force) {
       })()}
       <p class="msg">Current: <b>${esc(s.nameFont)}</b>. Sizes are evened out so every font looks about the same size.</p>
       ${range('nameSize', 'Size', 14, 30, 1)}
+      <h3>Name column width</h3>
+      <label class="rng"><span>Width</span><input type="range" data-k="nameCol" min="70" max="320" step="10" value="${s.nameCol >= 80 ? s.nameCol : 70}"><output>${s.nameCol >= 80 ? s.nameCol + 'px' : 'Auto'}</output></label>
+      <p class="msg">Slide all the way left for Auto. A fixed width decides exactly where long names stop (on phones it never takes more than about half the screen).</p>
+      <h3>Long names</h3>
+      ${seg('nameWrap', [['cut', 'One line, cut with …'], ['wrap', 'Wrap onto 2 lines']])}
       <h3>Capitals</h3>
       ${seg('nameCase', [['upper', 'UPPERCASE'], ['none', 'As typed'], ['title', 'Title Case'], ['lower', 'lowercase']])}
     </div>

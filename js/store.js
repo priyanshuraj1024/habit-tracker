@@ -2,8 +2,8 @@
 // The UI changes `state` instantly, then the change is saved to Supabase in the background.
 // A copy is cached in localStorage so the card shows immediately when the app opens.
 
-import { getClient, DEMO } from './supabase.js?v=20261230001227';
-import { today } from './dates.js?v=20261230001227';
+import { getClient, DEMO } from './supabase.js?v=20261230001659';
+import { today } from './dates.js?v=20261230001659';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',
@@ -48,6 +48,8 @@ export const DEFAULT_SETTINGS = {
   titleCase: 'upper',      // upper | none
   motto: '',               // optional line under the title
   showDone: true,          // the Done column
+  nameCol: 0,              // width of the habit-name column in px (0 = automatic)
+  nameWrap: 'cut',         // cut = one line ending in …, wrap = up to two lines
   tabShape: 'square',      // square | round | text
   headFont: 'Montserrat',
   inkMode: 'habit',        // habit = each habit its own colour, one = single colour

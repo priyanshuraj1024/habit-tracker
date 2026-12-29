@@ -1,5 +1,5 @@
 // Turns the saved settings into the page's look (CSS variables + a few data attributes).
-import { state } from './store.js?v=20261230001227';
+import { state } from './store.js?v=20261230001659';
 
 const valid = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888';
 const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
@@ -175,6 +175,10 @@ export function applyTheme() {
   r.setProperty('--tsize', num(s.titleSize, 12, 34, 17) + 'px');
   r.setProperty('--tspace', { tight: '.02em', normal: '.12em', wide: '.3em' }[s.titleSpacing] || '.12em');
   el.dataset.done = s.showDone === false ? 'off' : 'on';
+  const cw = num(s.nameCol, 0, 400, 0);
+  el.dataset.cnw = cw >= 80 ? 'fixed' : 'auto';
+  r.setProperty('--cnw', cw + 'px');
+  el.dataset.nwrap = s.nameWrap === 'wrap' ? 'wrap' : 'cut';
   el.dataset.layout = s.layout === 'cols' ? 'cols' : 'rows';
   el.style.colorScheme = brightness(c.card) < 100 ? 'dark' : 'light';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', valid(c.desk));

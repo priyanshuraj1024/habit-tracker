@@ -1,8 +1,8 @@
 // The tracker card: month tabs, the grid of days, marking boxes, notes.
-import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261230001227';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261230001227';
-import { markSvg } from './marks.js?v=20261230001227';
-import { toast, esc, popover, closePopover } from './ui.js?v=20261230001227';
+import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261230001659';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261230001659';
+import { markSvg } from './marks.js?v=20261230001659';
+import { toast, esc, popover, closePopover } from './ui.js?v=20261230001659';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };
@@ -104,6 +104,35 @@ export function mountTracker(el) {
   grid.addEventListener('pointercancel', cancel);
   grid.addEventListener('pointerleave', cancel);
   grid.addEventListener('scroll', cancel, true);
+}
+
+/** Scroll the grid so the first days you see are the last 3 days, then today and the days coming up. */
+function scrollToToday() {
+  const t = today(), ym = `${view.y}-${pad(view.m + 1)}`, sheet = root.querySelector('.sheet');
+  if (t.slice(0, 7) !== ym) { sheet.scrollLeft = 0; return; }
+  const first = Math.max(1, +t.slice(8) - 3);
+  if (state.settings.layout === 'cols') {
+    // dates go down: scroll the page so the row 3 days back sits near the top (only if the card is taller than the screen)
+    const row = grid.querySelectorAll('tbody tr')[first - 1];
+    const card = root.querySelector('.card');
+    if (row && card.offsetHeight > innerHeight) scrollTo({ top: Math.max(0, row.getBoundingClientRect().top + scrollY - 140) });
+    return;
+  }
+  if (sheet.scrollWidth <= sheet.clientWidth) return; // whole month fits: nothing to do
+  const heads = grid.querySelectorAll('thead th'), th = heads[first], name = heads[0];
+  if (!th) return;
+  // the name column is pinned on phones, so leave room for it
+  const pinned = getComputedStyle(name).position === 'sticky' ? name.offsetWidth : 0;
+  sheet.scrollLeft = Math.max(0, th.offsetLeft - pinned - (pinned ? 0 : 8));
+}
+
+/** Show the current month at today (used when the app opens or comes back to the front). */
+export function jumpToToday() {
+  if (!root) return;
+  const n = new Date();
+  view.y = n.getFullYear(); view.m = n.getMonth();
+  scrolledFor = '';
+  renderTracker();
 }
 
 function go(y, m) {
@@ -347,12 +376,8 @@ export function renderTracker() {
 
   grid.innerHTML = gridHTML({ y, m, habits, rows: s.rows, live: true });
 
-  // on small screens, bring today's column into view when a month is first shown
-  if (scrolledFor !== ym) {
-    scrolledFor = ym;
-    const sheet = root.querySelector('.sheet'), th = s.layout === 'cols' ? null : grid.querySelector('thead th.td');
-    sheet.scrollLeft = th && sheet.scrollWidth > sheet.clientWidth ? Math.max(0, th.offsetLeft - sheet.clientWidth * 0.6) : 0;
-  }
+  // when a month is first shown, start the view a few days before today
+  if (scrolledFor !== ym) { scrolledFor = ym; scrollToToday(); }
 
   root.querySelector('#hint').textContent = habits.length
     ? 'Tap a box to mark it, tap again to clear. Count and time habits open a box to enter the amount. Right-click or long-press for a rest day: it won\'t break your streak. Tap the Notes row to write about a day.'
