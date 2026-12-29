@@ -1,13 +1,13 @@
 // Settings page: every look-and-feel option, the past-days lock, habits and account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261230001659';
-import { DEMO } from './supabase.js?v=20261230001659';
-import { signOut } from './auth.js?v=20261230001659';
-import { esc } from './ui.js?v=20261230001659';
-import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261230001659';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261230001659';
-import { gridHTML } from './tracker.js?v=20261230001659';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261230002557';
+import { DEMO } from './supabase.js?v=20261230002557';
+import { signOut } from './auth.js?v=20261230002557';
+import { esc } from './ui.js?v=20261230002557';
+import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261230002557';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261230002557';
+import { gridHTML } from './tracker.js?v=20261230002557';
 
 let fontGroup = 0;   // which font group is open in the picker
 let themeGroup = -1; // -1 = the group holding the current theme
@@ -51,7 +51,7 @@ export function mountSettings(el) {
   root.innerHTML = `
     <h1 class="page-title">Settings</h1>
     <div class="set-layout">
-      <div class="preview-wrap"><div class="card-wrap"><span class="deco" aria-hidden="true"></span><div class="card"><div class="band"><div class="ttl-wrap"><div class="ttl" id="pttl"></div><div class="motto" id="pmotto"></div></div><div class="yr"><b>Preview</b></div><div class="tabs" id="ptabs" aria-hidden="true"></div></div><div class="sheet scroll"><table class="g" id="pgrid"></table></div></div></div></div>
+      <div class="preview-wrap"><div class="card-wrap"><span class="deco" aria-hidden="true"></span><div class="card"><div class="band"><div class="ttl-wrap"><div class="ttl" id="pttl"></div><div class="motto" id="pmotto"></div></div><div class="yr"><b>Preview</b></div><div class="tabs" id="ptabs" aria-hidden="true"></div></div><div class="sheet"><div class="gscroll"><table class="g" id="pgrid"></table></div></div></div></div></div>
       <div class="panels" id="spanels"></div>
     </div>`;
 

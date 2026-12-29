@@ -1,8 +1,8 @@
 // The tracker card: month tabs, the grid of days, marking boxes, notes.
-import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261230001659';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261230001659';
-import { markSvg } from './marks.js?v=20261230001659';
-import { toast, esc, popover, closePopover } from './ui.js?v=20261230001659';
+import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261230002557';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261230002557';
+import { markSvg } from './marks.js?v=20261230002557';
+import { toast, esc, popover, closePopover } from './ui.js?v=20261230002557';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };
@@ -64,7 +64,7 @@ export function mountTracker(el) {
         </div>
         <div class="tabs" id="tabs" role="group" aria-label="Month"></div>
       </div>
-      <div class="sheet scroll"><table class="g" id="grid"></table></div>
+      <div class="sheet"><div class="gscroll"><table class="g" id="grid"></table></div></div>
     </div></div>
     <p class="hint" id="hint"></p>
     <div class="month-sum" id="msum"></div>
@@ -108,7 +108,7 @@ export function mountTracker(el) {
 
 /** Scroll the grid so the first days you see are the last 3 days, then today and the days coming up. */
 function scrollToToday() {
-  const t = today(), ym = `${view.y}-${pad(view.m + 1)}`, sheet = root.querySelector('.sheet');
+  const t = today(), ym = `${view.y}-${pad(view.m + 1)}`, sheet = root.querySelector('.gscroll');
   if (t.slice(0, 7) !== ym) { sheet.scrollLeft = 0; return; }
   const first = Math.max(1, +t.slice(8) - 3);
   if (state.settings.layout === 'cols') {

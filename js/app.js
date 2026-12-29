@@ -1,12 +1,12 @@
 // Starts the app: checks sign-in, loads data, switches between pages.
-import { DEMO, getClient } from './supabase.js?v=20261230001659';
-import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js?v=20261230001659';
-import { applyTheme } from './theme.js?v=20261230001659';
-import { showAuth, hideAuth } from './auth.js?v=20261230001659';
-import { mountTracker, renderTracker, jumpToToday } from './tracker.js?v=20261230001659';
-import { mountSettings, renderSettings } from './settings.js?v=20261230001659';
-import { mountStudy, renderStudy, resetStudy } from './study.js?v=20261230001659';
-import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261230001659';
+import { DEMO, getClient } from './supabase.js?v=20261230002557';
+import { state, load, onChange, onStatus, refresh, clearLocal, hasUnsaved } from './store.js?v=20261230002557';
+import { applyTheme } from './theme.js?v=20261230002557';
+import { showAuth, hideAuth } from './auth.js?v=20261230002557';
+import { mountTracker, renderTracker, jumpToToday } from './tracker.js?v=20261230002557';
+import { mountSettings, renderSettings } from './settings.js?v=20261230002557';
+import { mountStudy, renderStudy, resetStudy } from './study.js?v=20261230002557';
+import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261230002557';
 
 const $ = s => document.querySelector(s);
 const VIEWS = ['tracker', 'stats', 'settings', 'study'];

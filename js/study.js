@@ -1,10 +1,10 @@
 // Study mode: terms (semesters) → subjects → exams, modules and a study-time log.
 // Lives on its own page so the main habit tracker stays clean.
-import { getClient, DEMO } from './supabase.js?v=20261230001659';
-import { state, saveLater, updateSettings, canEdit, HABIT_COLORS } from './store.js?v=20261230001659';
-import { MONTHS, MONTHS_LONG, WEEKDAY_LETTERS, dayStr, daysInMonth, today, addDays, toDate, pad } from './dates.js?v=20261230001659';
-import { esc, toast, popover } from './ui.js?v=20261230001659';
-import { weekStartOf } from './tracker.js?v=20261230001659';
+import { getClient, DEMO } from './supabase.js?v=20261230002557';
+import { state, saveLater, updateSettings, canEdit, HABIT_COLORS } from './store.js?v=20261230002557';
+import { MONTHS, MONTHS_LONG, WEEKDAY_LETTERS, dayStr, daysInMonth, today, addDays, toDate, pad } from './dates.js?v=20261230002557';
+import { esc, toast, popover } from './ui.js?v=20261230002557';
+import { weekStartOf } from './tracker.js?v=20261230002557';
 
 /* ======================= data ======================= */
 const S = { terms: [], subjects: [], log: new Map(), loadedFor: null, missingTables: false };
@@ -240,7 +240,7 @@ function render() {
     <div class="card">
       <div class="band"><div class="ttl">Study log</div>
         <div class="yr"><button class="icon-btn" data-act="prev-month" aria-label="Previous month">‹</button><b>${MONTHS[m]} ${y}</b><button class="icon-btn" data-act="next-month" aria-label="Next month">›</button></div></div>
-      <div class="sheet scroll">${subs.length ? `<table class="g study-g">${grid}</table>` : '<p class="sub">Add subjects below to start logging study time.</p>'}</div>
+      <div class="sheet">${subs.length ? `<div class="gscroll"><table class="g study-g">${grid}</table></div>` : '<p class="sub">Add subjects below to start logging study time.</p>'}</div>
     </div>
     <p class="hint">Tap a box to log how long you studied that subject that day.</p>
 

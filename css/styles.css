@@ -459,9 +459,7 @@ table.g .nm { background: color-mix(in srgb, var(--card) var(--palpha), transpar
   }
   table.g col.cn { width: 118px; }
   table.g col.ct { width: 40px; }
-  /* pinned cells stick to the scroll box edge, so no side padding there */
-  #view-tracker .sheet, #view-study .sheet { padding-inline: 0; }
-  #view-tracker table.g, #view-study table.g { border-left: 0; border-right: 0; }
+
   .study-g col.cn { width: 96px; }
   .nm .tag { font-size: 9px; padding: 0 4px; right: 4px; }
   .nm:has(.tag) .hname { padding-right: 46px; }
@@ -473,3 +471,16 @@ table.g .nm { background: color-mix(in srgb, var(--card) var(--palpha), transpar
 @media (max-width: 700px) { [data-cnw=fixed] table.g:not(.study-g) col.cn { width: min(var(--cnw), 55vw); } }
 [data-nwrap=wrap] table.g .nm .hname { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.02; text-overflow: clip; padding-block: 2px; }
 [data-nwrap=wrap] .preview-wrap .nm .hname { -webkit-line-clamp: 2; }
+
+/* The grid scrolls inside its own box, which sits inside the card's padding.
+   Pinned names and totals stick to this box's edges, so nothing ever pokes outside the card. */
+.gscroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; border-radius: 4px; }
+[data-outline=thick] .sheet { padding-inline: max(14px, 2vw); }
+@media (max-width: 700px) { .sheet { padding-inline: 10px; } [data-pad=compact] .sheet { padding-inline: 8px; } [data-pad=spacious] .sheet { padding-inline: 16px; } }
+@media print { .gscroll { overflow: visible !important; } }
+@media (max-width: 700px) {
+  /* divider lines drawn inside the pinned cells, so neighbouring cells can't hide them */
+  table.g th.nm, table.g thead th.hn, table.g tfoot th, table.g td.tot, table.g th.tot { box-shadow: none; }
+  table.g th.nm::after, table.g thead th.hn::after, table.g tfoot th::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 1.5px; background: var(--grid); }
+  table.g td.tot::before, table.g th.tot::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 1.5px; background: var(--grid); }
+}
