@@ -210,7 +210,7 @@ col.cd { width: 58px; } col.cnote { width: 58px; } col.cadd { width: 48px; }
 .pan h2 + :not(.sub) { margin-top: 14px; }
 .month-sum { margin-top: 18px; }
 .mlines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 2px 40px; }
-.mline { display: grid; grid-template-columns: minmax(0, 1fr) minmax(50px, 30%) 104px; align-items: center; gap: 12px; min-height: 40px; text-decoration: none; }
+.mline { display: grid; grid-template-columns: minmax(0, 1fr) minmax(50px, 22%) 104px; align-items: center; gap: 12px; min-height: 40px; text-decoration: none; }
 .mline b { font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .mline small { font-weight: 500; font-size: 12px; color: var(--mute); }
 .mline .hname { font-size: calc(var(--ns) * .9); }
 .foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 26px; }

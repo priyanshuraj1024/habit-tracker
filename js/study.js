@@ -1,12 +1,12 @@
 // Study mode: terms (semesters) → subjects → exams, modules and a study-time log.
 // Lives on its own page so the main habit tracker stays clean.
-import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230010446';
-import { state, updateSettings, canEdit, HABIT_COLORS } from './store.js?v=20261230010446';
-import { enqueue, discard, waiting, isProtected, nowMark } from './outbox.js?v=20261230010446';
-import { readable, valid } from './color.js?v=20261230010446';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, addDays, toDate } from './dates.js?v=20261230010446';
-import { esc, icon, toast, popover, focusField, disarmLater } from './ui.js?v=20261230010446';
-import { weekStartOf, prettyDay, fit } from './tracker.js?v=20261230010446';
+import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230011014';
+import { state, updateSettings, canEdit, HABIT_COLORS } from './store.js?v=20261230011014';
+import { enqueue, discard, waiting, isProtected, nowMark } from './outbox.js?v=20261230011014';
+import { readable, valid } from './color.js?v=20261230011014';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, addDays, toDate } from './dates.js?v=20261230011014';
+import { esc, icon, toast, popover, focusField, disarmLater } from './ui.js?v=20261230011014';
+import { weekStartOf, prettyDay, fit } from './tracker.js?v=20261230011014';
 
 /* ======================= data ======================= */
 const S = { terms: [], subjects: [], log: new Map(), loadedFor: null, missingTables: false, fresh: false };

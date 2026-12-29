@@ -1,8 +1,8 @@
 // Stats page: numbers, graphs, the year map and badges, for one habit or all of them.
-import { state, allHabits, habitById, getEntry, isDone, isAmount, inkOf, ensureHistory, habitStarts } from './store.js?v=20261230010446';
-import { MONTHS, MONTHS_LONG, WEEKDAYS_LONG, today, addDays, toDate, fromDate } from './dates.js?v=20261230010446';
-import { esc, icon } from './ui.js?v=20261230010446';
-import { weekStartOf, doneInWeek, prettyDay } from './tracker.js?v=20261230010446';
+import { state, allHabits, habitById, getEntry, isDone, isAmount, inkOf, ensureHistory, habitStarts } from './store.js?v=20261230011014';
+import { MONTHS, MONTHS_LONG, WEEKDAYS_LONG, today, addDays, toDate, fromDate } from './dates.js?v=20261230011014';
+import { esc, icon } from './ui.js?v=20261230011014';
+import { weekStartOf, doneInWeek, prettyDay } from './tracker.js?v=20261230011014';
 
 const view = { y: new Date().getFullYear(), h: 'all' };
 let root, data = null, askedFor = '';

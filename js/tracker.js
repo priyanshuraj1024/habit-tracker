@@ -1,8 +1,8 @@
 // The tracker page: the Today strip, the card with its month tabs and grid of days, notes, printing.
-import { state, activeHabits, habitById, getEntry, setEntry, putEntry, setAmount, isDone, isAmount, habitStarts, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261230010446';
-import { MONTHS, MONTHS_LONG, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261230010446';
-import { markSvg } from './marks.js?v=20261230010446';
-import { toast, esc, icon, popover, closePopover, focusField, isPhone } from './ui.js?v=20261230010446';
+import { state, activeHabits, habitById, getEntry, setEntry, putEntry, setAmount, isDone, isAmount, habitStarts, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261230011014';
+import { MONTHS, MONTHS_LONG, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261230011014';
+import { markSvg } from './marks.js?v=20261230011014';
+import { toast, esc, icon, popover, closePopover, focusField, isPhone } from './ui.js?v=20261230011014';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };

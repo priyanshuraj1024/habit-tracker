@@ -1,6 +1,6 @@
 // Turns the saved settings into the page's look (CSS variables + a few data attributes).
-import { state } from './store.js?v=20261230010446';
-import { valid, inkOn, isDark, readable, mix } from './color.js?v=20261230010446';
+import { state } from './store.js?v=20261230011014';
+import { valid, inkOn, isDark, readable, mix } from './color.js?v=20261230011014';
 
 const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 

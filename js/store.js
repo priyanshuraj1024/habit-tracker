@@ -2,10 +2,10 @@
 // The UI changes `state` instantly; outbox.js then delivers the change to Supabase.
 // A copy is kept in localStorage so the card shows immediately when the app opens.
 
-import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230010446';
-import { today, addDays } from './dates.js?v=20261230010446';
-import { readable, valid } from './color.js?v=20261230010446';
-import { openOutbox, enqueue, discard, flush, waiting, isProtected, nowMark, setOnline } from './outbox.js?v=20261230010446';
+import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230011014';
+import { today, addDays } from './dates.js?v=20261230011014';
+import { readable, valid } from './color.js?v=20261230011014';
+import { openOutbox, enqueue, discard, flush, waiting, isProtected, nowMark, setOnline } from './outbox.js?v=20261230011014';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',

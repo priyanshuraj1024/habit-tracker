@@ -1,5 +1,5 @@
 // Creates the Supabase client (only when config.js has a project URL and key).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261230010446';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261230011014';
 
 export const DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY;
 const TOKEN_KEY = DEMO ? '' : `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
@@ -7,7 +7,7 @@ const TOKEN_KEY = DEMO ? '' : `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]
 let client = null;
 export function getClient() {
   if (DEMO) return Promise.resolve(null);
-  return client ||= import('./vendor/supabase.js?v=20261230010446').then(({ createClient }) => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  return client ||= import('./vendor/supabase.js?v=20261230011014').then(({ createClient }) => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: {
       persistSession: true,     // stay signed in on this device
       autoRefreshToken: true,   // quietly renew the session in the background

@@ -1,12 +1,12 @@
 // Settings: habits, every look-and-feel option, the app and your account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, habitById, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261230010446';
-import { DEMO } from './supabase.js?v=20261230010446';
-import { esc, icon, toast, disarmLater, isPhone } from './ui.js?v=20261230010446';
-import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261230010446';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261230010446';
-import { gridHTML, fit, openAdd, fmtAmount } from './tracker.js?v=20261230010446';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, habitById, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261230011014';
+import { DEMO } from './supabase.js?v=20261230011014';
+import { esc, icon, toast, disarmLater, isPhone } from './ui.js?v=20261230011014';
+import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261230011014';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261230011014';
+import { gridHTML, fit, openAdd, fmtAmount } from './tracker.js?v=20261230011014';
 
 const SECTIONS = [['habits', 'Habits'], ['theme', 'Theme'], ['card', 'Card'], ['grid', 'Grid'], ['writing', 'Writing'], ['app', 'App & account']];
 const PX = ['lineWidth', 'cardRadius', 'boxGap', 'rowHeight', 'nameSize', 'titleSize'];
