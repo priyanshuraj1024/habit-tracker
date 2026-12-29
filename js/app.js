@@ -1,15 +1,15 @@
 // Starts the app: shows the saved card at once, checks sign-in, keeps everything up to date, switches pages.
-import { DEMO, getClient, storedUser } from './supabase.js?v=20261230011014';
-import { state, openLocal, sync, onChange, closeStore } from './store.js?v=20261230011014';
-import { setOutboxHandlers, flush, waitingCount } from './outbox.js?v=20261230011014';
-import { applyTheme } from './theme.js?v=20261230011014';
-import { showAuth, hideAuth, linkProblem } from './auth.js?v=20261230011014';
-import { mountTracker, renderTracker, jumpToToday, resetScroll } from './tracker.js?v=20261230011014';
-import { mountSettings, renderSettings } from './settings.js?v=20261230011014';
-import { mountStudy, renderStudy, resetStudy, syncStudy } from './study.js?v=20261230011014';
-import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261230011014';
-import { toast, closePopover, popoverOpen } from './ui.js?v=20261230011014';
-import { today, toDate } from './dates.js?v=20261230011014';
+import { DEMO, getClient, storedUser } from './supabase.js?v=20261230020053';
+import { state, openLocal, sync, onChange, closeStore } from './store.js?v=20261230020053';
+import { setOutboxHandlers, flush, waitingCount } from './outbox.js?v=20261230020053';
+import { applyTheme } from './theme.js?v=20261230020053';
+import { showAuth, hideAuth, linkProblem } from './auth.js?v=20261230020053';
+import { mountTracker, renderTracker, jumpToToday, resetScroll } from './tracker.js?v=20261230020053';
+import { mountSettings, renderSettings } from './settings.js?v=20261230020053';
+import { mountStudy, renderStudy, resetStudy, syncStudy } from './study.js?v=20261230020053';
+import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261230020053';
+import { toast, closePopover, popoverOpen } from './ui.js?v=20261230020053';
+import { today, toDate } from './dates.js?v=20261230020053';
 
 const $ = s => document.querySelector(s);
 const VIEWS = ['tracker', 'stats', 'study', 'settings'];
@@ -54,8 +54,9 @@ function render() {
   ({ tracker: renderTracker, stats: renderStats, study: renderStudy, settings: renderSettings })[view]();
 }
 
-let failedFirst = false;
+let failedFirst = false, checked = 0;
 async function syncAll() {
+  checked = Date.now();
   const ok = await sync();
   if (!state.user) return;
   failedFirst = !ok && !state.ready && !DEMO;
@@ -83,6 +84,9 @@ function openApp(user) {
     document.addEventListener('visibilitychange', onVisible);
     addEventListener('online', () => setTimeout(syncAll, 800));
     setInterval(newDay, 20000);
+    // left open side by side with the phone: look for its changes when you come back to the window, and now and then
+    addEventListener('focus', () => { if (Date.now() - checked > 60000) syncAll(); });
+    setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - checked > 600000) syncAll(); }, 60000);
   }
   openLocal(user);
   route();

@@ -21,7 +21,7 @@ export const inkOn = bg => contrast('#ffffff', bg) >= 3.5 ? '#ffffff' : '#141414
 
 const memo = new Map();
 /** The colour itself if it reads well on `bg`; otherwise the nearest lighter or darker version that does. */
-export function readable(color, bg, min = 3.6) {
+export function readable(color, bg, min = 4.5) {
   const key = color + bg + min;
   if (memo.has(key)) return memo.get(key);
   const c = valid(color), to = isDark(bg) ? '#ffffff' : '#000000';

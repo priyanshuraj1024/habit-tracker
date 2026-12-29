@@ -12,6 +12,15 @@ const PATHS = {
 };
 export const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${PATHS[n]}</svg>`;
 
+/** Redraw part of the page without it jumping: Safari scrolls up for a moment when the content is swapped. */
+export function steady(fn) {
+  const main = document.querySelector('main'), y = scrollY;
+  main.style.minHeight = main.offsetHeight + 'px';
+  fn();
+  main.style.minHeight = '';
+  if (Math.abs(scrollY - y) > 1) scrollTo(0, y);
+}
+
 /* ---------- toast, with an optional action such as Undo ---------- */
 let toastTimer = null;
 export function toast(text, label, fn) {

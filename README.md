@@ -41,6 +41,7 @@ supabase/           database tables and security rules
 - **Weekly goals:** e.g. gym 4× a week; the summary shows this week's progress.
 - **Notes:** the Notes row on the card holds one note per day.
 - **Layout:** habits in rows (like the printed card) or habits in columns with dates going down (Settings → Grid).
+- **Months:** twelve ways to show them in the header (Settings → Card → Months): all months, letters, year bar, wheel, side tabs, at the bottom, in the grid, arrows, drop-down, big month, just the month, hidden. On a phone, swiping the header also changes the month.
 - **Habits carry over** to every month. Archive a habit to take it off the card but keep its history.
 - **Saving:** the card opens at once from this device's copy, then checks the cloud. Changes show instantly and wait in an outbox until Supabase confirms them, so being offline, closing the app or an expired sign-in never loses them. Two devices changing different things both keep their changes. You stay signed in on each device until you sign out.
 - **Privacy:** every table uses Row Level Security, so each account can only read and write its own rows.

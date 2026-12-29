@@ -1,8 +1,8 @@
 // Stats page: numbers, graphs, the year map and badges, for one habit or all of them.
-import { state, allHabits, habitById, getEntry, isDone, isAmount, inkOf, ensureHistory, habitStarts } from './store.js?v=20261230011014';
-import { MONTHS, MONTHS_LONG, WEEKDAYS_LONG, today, addDays, toDate, fromDate } from './dates.js?v=20261230011014';
-import { esc, icon } from './ui.js?v=20261230011014';
-import { weekStartOf, doneInWeek, prettyDay } from './tracker.js?v=20261230011014';
+import { state, allHabits, habitById, getEntry, isDone, isAmount, inkOf, ensureHistory, habitStarts } from './store.js?v=20261230020053';
+import { MONTHS, MONTHS_LONG, WEEKDAYS_LONG, today, addDays, toDate, fromDate } from './dates.js?v=20261230020053';
+import { esc, icon, steady } from './ui.js?v=20261230020053';
+import { weekStartOf, doneInWeek, prettyDay } from './tracker.js?v=20261230020053';
 
 const view = { y: new Date().getFullYear(), h: 'all' };
 let root, data = null, askedFor = '';
@@ -128,8 +128,8 @@ export function mountStats(el) {
 
 export function openStatsFor(id) { view.h = id; view.y = new Date().getFullYear(); }
 
-export function renderStats() {
-  if (!root || root.hidden || !state.ready) return;
+export function renderStats() { if (root && !root.hidden && state.ready) steady(draw); }
+function draw() {
   const habits = allHabits(), $ = s => root.querySelector(s), body = $('#st-body'), thisYear = +today().slice(0, 4);
   if (view.h !== 'all' && !habitById(view.h)) view.h = 'all';
   $('#st-h').innerHTML = '<option value="all">All habits</option>' + habits.map(h => `<option value="${esc(h.id)}">${esc(h.name)}${h.archived ? ' (archived)' : ''}</option>`).join('');

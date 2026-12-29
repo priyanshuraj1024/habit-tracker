@@ -2,10 +2,10 @@
 // The UI changes `state` instantly; outbox.js then delivers the change to Supabase.
 // A copy is kept in localStorage so the card shows immediately when the app opens.
 
-import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230011014';
-import { today, addDays } from './dates.js?v=20261230011014';
-import { readable, valid } from './color.js?v=20261230011014';
-import { openOutbox, enqueue, discard, flush, waiting, isProtected, nowMark, setOnline } from './outbox.js?v=20261230011014';
+import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230020053';
+import { today, addDays } from './dates.js?v=20261230020053';
+import { readable, valid } from './color.js?v=20261230020053';
+import { openOutbox, enqueue, discard, flush, waiting, isProtected, nowMark, setOnline } from './outbox.js?v=20261230020053';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',
@@ -50,6 +50,8 @@ export const DEFAULT_SETTINGS = {
   titleCase: 'upper',      // upper | none
   motto: '',               // optional line under the title
   showDone: true,          // the Done column
+  months: 'tabs',          // how the header shows months: tabs, letters, bar, arrows, menu, big, plain, hidden, wheel, side, bottom, corner
+  showHeader: true,        // the title strip (can be hidden when the month is in the grid's corner)
   nameCol: 0,              // width of the habit-name column in px (0 = automatic)
   nameWrap: 'cut',         // cut = one line ending in …, wrap = up to two lines
   tabShape: 'square',      // square | round | text
@@ -161,7 +163,7 @@ function upgradeOldUnsaved() {
 
 /* ---------- checking the cloud ---------- */
 const yearOf = d => +d.slice(0, 4);
-let syncing = null, syncingFor = null;
+let syncing = null, syncingFor = null, again = false;
 
 async function fetchYear(sb, y) {
   const rows = [];
@@ -190,8 +192,9 @@ function applyYear({ y, rows, notes }, mark) {
 export function sync() {
   if (DEMO || !state.user) return Promise.resolve(false);
   if (syncing && syncingFor !== state.user.id) return syncing.then(sync); // someone else just signed in here
+  if (syncing) { again = true; return syncing; } // the running check may have read older data, so look once more after it
   syncingFor = state.user.id;
-  return syncing ||= (async () => {
+  return syncing = (async () => {
     const who = syncingFor;
     try {
       await flush();
@@ -218,7 +221,7 @@ export function sync() {
       console.warn('Could not reach the cloud', e?.message || e);
       if (state.user?.id === who) setOnline(false);
       return false;
-    } finally { syncing = null; }
+    } finally { syncing = null; if (again) { again = false; setTimeout(sync, 0); } }
   })();
 }
 

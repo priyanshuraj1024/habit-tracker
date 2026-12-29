@@ -1,12 +1,12 @@
 // Study mode: terms (semesters) → subjects → exams, modules and a study-time log.
 // Lives on its own page so the main habit tracker stays clean.
-import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230011014';
-import { state, updateSettings, canEdit, HABIT_COLORS } from './store.js?v=20261230011014';
-import { enqueue, discard, waiting, isProtected, nowMark } from './outbox.js?v=20261230011014';
-import { readable, valid } from './color.js?v=20261230011014';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, addDays, toDate } from './dates.js?v=20261230011014';
-import { esc, icon, toast, popover, focusField, disarmLater } from './ui.js?v=20261230011014';
-import { weekStartOf, prettyDay, fit } from './tracker.js?v=20261230011014';
+import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230020053';
+import { state, updateSettings, canEdit, HABIT_COLORS } from './store.js?v=20261230020053';
+import { enqueue, discard, waiting, isProtected, nowMark } from './outbox.js?v=20261230020053';
+import { readable, valid } from './color.js?v=20261230020053';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, addDays, toDate } from './dates.js?v=20261230020053';
+import { esc, icon, toast, popover, focusField, disarmLater, steady } from './ui.js?v=20261230020053';
+import { weekStartOf, prettyDay, fit } from './tracker.js?v=20261230020053';
 
 /* ======================= data ======================= */
 const S = { terms: [], subjects: [], log: new Map(), loadedFor: null, missingTables: false, fresh: false };
@@ -157,8 +157,8 @@ function confirmTap(key) {
   return false;
 }
 
-function render(force) {
-  if (!root || root.hidden) return;
+function render(force) { if (root && !root.hidden) steady(() => draw(force)); }
+function draw(force) {
   const a = document.activeElement;
   if (!force && a && root.contains(a) && a.matches('input:not([type=checkbox]), select')) return; // don't wipe typing
   const term = currentTerm(), subs = termSubjects(term), t = today();

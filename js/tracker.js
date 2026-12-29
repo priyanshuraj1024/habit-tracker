@@ -1,8 +1,8 @@
 // The tracker page: the Today strip, the card with its month tabs and grid of days, notes, printing.
-import { state, activeHabits, habitById, getEntry, setEntry, putEntry, setAmount, isDone, isAmount, habitStarts, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261230011014';
-import { MONTHS, MONTHS_LONG, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261230011014';
-import { markSvg } from './marks.js?v=20261230011014';
-import { toast, esc, icon, popover, closePopover, focusField, isPhone } from './ui.js?v=20261230011014';
+import { state, activeHabits, habitById, getEntry, setEntry, putEntry, setAmount, isDone, isAmount, habitStarts, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261230020053';
+import { MONTHS, MONTHS_LONG, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261230020053';
+import { markSvg } from './marks.js?v=20261230020053';
+import { toast, esc, icon, popover, closePopover, focusField, isPhone, steady } from './ui.js?v=20261230020053';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };
@@ -55,17 +55,8 @@ export function mountTracker(el) {
     <section class="today" id="today" aria-label="Today" hidden></section>
     <div class="card-wrap"><span class="deco" aria-hidden="true"></span>
       <div class="card">
-        <div class="band">
-          <div class="ttl-wrap"><h1 class="ttl" id="ttl"></h1><div class="motto" id="motto"></div></div>
-          <div class="yr">
-            <button class="band-btn" id="now" hidden>Today</button>
-            <button class="band-btn sq" id="yp" aria-label="Previous year">${icon('left')}</button>
-            <b id="yv" aria-live="polite"></b>
-            <button class="band-btn sq" id="yn" aria-label="Next year">${icon('right')}</button>
-          </div>
-          <div class="tabs" id="tabs" role="group" aria-label="Month"></div>
-        </div>
-        <div class="sheet"><div class="gscroll" id="gbox"><table class="g" id="grid" role="grid" aria-label="Habit card"></table></div></div>
+        <div class="band" id="band"></div>
+        <div class="sheet"><div class="gscroll" id="gbox"><table class="g" id="grid" role="grid" aria-label="Habit card"></table></div><div class="mextra" id="mextra"></div></div>
       </div>
     </div>
     <section class="pan month-sum" id="msum" aria-label="This month"></section>
@@ -82,10 +73,7 @@ export function mountTracker(el) {
 
   const $ = s => root.querySelector(s);
   grid = $('#grid'); box = $('#gbox');
-  $('#yp').onclick = () => go(view.y - 1, view.m);
-  $('#yn').onclick = () => go(view.y + 1, view.m);
-  $('#now').onclick = jumpToToday;
-  $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(view.y, +b.dataset.m); };
+  for (const el of [$('#band'), $('#mextra')]) setUpBand(el);
   $('#print-btn').onclick = e => openPrint(e.currentTarget);
   $('#today').onclick = onTodayClick;
 
@@ -94,6 +82,7 @@ export function mountTracker(el) {
   grid.addEventListener('click', e => {
     if (held) { held = false; return; }
     if (e.target.closest('#addb')) return openAdd(e.target.closest('#addb'));
+    if (onNav(e.target.closest('[data-nav]'))) return;
     const td = e.target.closest('td[data-day]');
     if (td) act(td);
   });
@@ -126,7 +115,7 @@ export function mountTracker(el) {
     if (e.key.toLowerCase() === 'r' && td.classList.contains('c') && !e.metaKey && !e.ctrlKey) rest(td);
   });
 
-  new ResizeObserver(() => { if (!root.hidden && grid.rows.length) fit(grid, box); }).observe(box);
+  new ResizeObserver(() => { if (!root.hidden && grid.rows.length) { fit(grid, box); centreWheel(root); } }).observe(box);
   document.fonts?.addEventListener?.('loadingdone', () => { if (!root.hidden && grid.rows.length) fit(grid, box); }); // names take their real width once the font is in
 }
 
@@ -159,9 +148,118 @@ export function jumpToToday() {
   view.y = n.getFullYear(); view.m = n.getMonth();
   resetScroll(); renderTracker();
 }
+const step = d => { const n = view.y * 12 + view.m + d; go(Math.floor(n / 12), n % 12); };
 function go(y, m) {
   view.y = y; view.m = m;
   closePopover(); renderTracker(); ensureYear(y);
+}
+
+/* ---------- the header: title and months, in the style picked in Settings ---------- */
+/** How much of each month's habits got done, 0 to 1 (null = nothing to count: before you began, or still to come). */
+function monthShares(y) {
+  const t = today(), starts = habitStarts(), done = Array(12).fill(0), of = Array(12).fill(0);
+  for (const h of activeHabits()) for (let m = 0; m < 12; m++) for (let d = 1, n = daysInMonth(y, m); d <= n; d++) {
+    const ds = dayStr(y, m, d); if (ds > t) break;
+    if (ds < starts.get(h.id)) continue;
+    const e = getEntry(h.id, ds), ok = isDone(h, e);
+    if (e?.status === 2 || (ds === t && !ok)) continue; // rest days, and a today that isn't over yet, don't count against you
+    of[m] += +h.per_week ? h.per_week / 7 : 1; if (ok) done[m]++;
+  }
+  return of.map((n, m) => n ? Math.min(1, done[m] / n) : null);
+}
+
+/** Twelve buttons in a row (or a column, for the side tabs). */
+const monthRow = (m, mode, share = []) => `<div class="tabs" role="group" aria-label="Month">${MONTHS.map((n, i) => `<button data-m="${i}" aria-pressed="${i === m}" aria-label="${MONTHS_LONG[i]}${share[i] != null ? `, ${Math.round(share[i] * 100)}% done` : ''}">${
+  mode === 'tabs' ? n : mode === 'letters' ? n[0] : `${mode === 'bar' ? `<span class="fill"><i style="width:${Math.round((share[i] || 0) * 100)}%"></i></span>` : ''}<span class="ml">${n}</span><span class="ms">${n[0]}</span>`}</button>`).join('')}</div>`;
+/** What goes beside or under the grid: the side tabs and the bottom row. */
+export const extraHTML = m => { const mode = document.documentElement.dataset.months; return mode === 'side' || mode === 'bottom' ? monthRow(m, mode) : ''; };
+
+/* the wheel: a year either side of this month, the middle one large */
+const wheelHTML = (y, m) => `<div class="wheel" role="group" aria-label="Month">${Array.from({ length: 25 }, (_, i) => { const n = y * 12 + m + i - 12, yy = Math.floor(n / 12), mm = n % 12; return `<button data-go="${yy}-${mm}" ${i === 12 ? 'aria-current="true"' : 'tabindex="-1"'} aria-label="${MONTHS_LONG[mm]} ${yy}"><span>${MONTHS_LONG[mm]}</span></button>`; }).join('')}</div>`;
+/** Size every name by how far it is from the middle. */
+function shapeWheel(w) {
+  const mid = w.scrollLeft + w.clientWidth / 2;
+  for (const b of w.children) { const d = Math.min(2.2, Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) / b.offsetWidth); b.style.setProperty('--k', (1 - Math.min(1, d) * .4).toFixed(3)); b.style.opacity = (1 - d * .38).toFixed(3); b.classList.toggle('mid', d < .5); }
+}
+export function centreWheel(root) {
+  const w = root.querySelector('.wheel'); if (!w) return null;
+  const c = w.children[12]; w.scrollLeft = c.offsetLeft + c.offsetWidth / 2 - w.clientWidth / 2;
+  shapeWheel(w); return w;
+}
+function liveWheel(root) {
+  const w = centreWheel(root); if (!w) return;
+  let still = null, frame = 0;
+  const settle = () => {
+    if (!w.isConnected) return;
+    const b = w.querySelector('.mid'); if (!b) return;
+    const [y, m] = b.dataset.go.split('-').map(Number);
+    if (y !== view.y || m !== view.m) go(y, m);
+  };
+  w.addEventListener('scroll', () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => shapeWheel(w)); clearTimeout(still); still = setTimeout(settle, 170); }, { passive: true });
+}
+
+export function bandHTML({ y, m, here = true, shares }) {
+  const s = state.settings, mode = document.documentElement.dataset.months || 'tabs';
+  const month = `<span class="ml">${MONTHS_LONG[m]}</span><span class="ms">${MONTHS[m]}</span>`, full = `${MONTHS_LONG[m]} ${y}`;
+  const nav = (k, ic, label) => `<button class="band-btn sq" data-nav="${k}" aria-label="${label}">${icon(ic)}</button>`;
+  const now = here ? '' : '<button class="band-btn" data-nav="today">Today</button>';
+  const row = ['tabs', 'letters', 'bar'].includes(mode), yearly = row || mode === 'side' || mode === 'bottom';
+  const pick = (cls, inner) => `<button class="${cls}" data-nav="pick" aria-haspopup="dialog" aria-label="${full}, choose a month">${inner}</button>`;
+  const title = esc(s.title || 'Habit tracker'), motto = `<div class="motto">${esc(s.motto || '')}</div>`;
+
+  const left = mode === 'big' ? `<h1 class="ttl">${title}</h1>${pick('bigm', `${MONTHS_LONG[m]} <i>${y}</i>`)}${motto}`
+    : mode === 'hidden' ? `<h1 class="ttl">${pick('ttl-b', title)}</h1>${motto}` : `<h1 class="ttl">${title}</h1>${motto}`;
+  const right = yearly ? `${now}${nav('y-', 'left', 'Previous year')}<b aria-live="polite">${y}</b>${nav('y+', 'right', 'Next year')}`
+    : mode === 'arrows' ? `${now}${nav('m-', 'left', 'Previous month')}${pick('mon', `${month} ${y}`)}${nav('m+', 'right', 'Next month')}`
+    : mode === 'big' ? `${now}${nav('m-', 'left', 'Previous month')}${nav('m+', 'right', 'Next month')}`
+    : mode === 'menu' ? `${now}${pick('band-btn mon', `${month} ${y} ${icon('down')}`)}`
+    : mode === 'plain' ? `${now}${pick('mon', `${month} ${y}`)}`
+    : mode === 'wheel' ? `${now}<b aria-live="polite">${y}</b>`
+    : mode === 'corner' ? now
+    : here ? '' : `${now}${pick('mon', `${month} ${y}`)}`; // hidden: only named when you are looking at another month
+  const share = mode === 'bar' ? shares || monthShares(y) : [];
+  const under = row ? monthRow(m, mode, share) : mode === 'wheel' ? wheelHTML(y, m) : '';
+  return `<div class="ttl-wrap">${left}</div><div class="yr">${right}${row || mode === 'big' ? '' : `<span class="print-mon">${full}</span>`}</div>${under}`;
+}
+
+/** The header's buttons, wherever they are. Returns true if `b` was one of them. */
+function onNav(b) {
+  if (!b) return false;
+  if (b.dataset.m) go(view.y, +b.dataset.m);
+  else if (b.dataset.go) go(...b.dataset.go.split('-').map(Number));
+  else ({ 'y-': () => go(view.y - 1, view.m), 'y+': () => go(view.y + 1, view.m), 'm-': () => step(-1), 'm+': () => step(1), today: jumpToToday, pick: () => openMonths(b) })[b.dataset.nav]?.();
+  return true;
+}
+function setUpBand(band) {
+  let from = null, swiped = 0;
+  band.addEventListener('click', e => { if (Date.now() - swiped > 400) onNav(e.target.closest('button')); });
+  // on a phone: swipe the header sideways for the next or previous month
+  band.addEventListener('touchstart', e => { from = e.touches.length === 1 && !e.target.closest('.wheel') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+  band.addEventListener('touchend', e => {
+    if (!from) return;
+    const dx = e.changedTouches[0].clientX - from[0], dy = e.changedTouches[0].clientY - from[1]; from = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.8) { swiped = Date.now(); step(dx < 0 ? 1 : -1); }
+  }, { passive: true });
+}
+
+/** The month picker: a year at a glance, each month filled by how much of it you did. */
+function openMonths(btn) {
+  let y = view.y;
+  const pop = popover(btn, '<div class="mpick"></div>', { label: 'Choose a month', back: () => root.querySelector('[data-nav=pick]')?.focus({ preventScroll: true }) }), el = pop.el.firstElementChild;
+  const draw = focus => {
+    const sh = monthShares(y), n = new Date(), ny = n.getFullYear(), nm = n.getMonth();
+    el.innerHTML = `<div class="pop-h"><button class="btn sq" data-y="-1" aria-label="Previous year">${icon('left')}</button><b aria-live="polite">${y}</b><button class="btn sq" data-y="1" aria-label="Next year">${icon('right')}</button></div>
+      <div class="mgrid">${MONTHS.map((name, i) => `<button data-pick="${i}" aria-pressed="${y === view.y && i === view.m}" class="${y === ny && i === nm ? 'now' : ''}" aria-label="${MONTHS_LONG[i]} ${y}${sh[i] != null ? `, ${Math.round(sh[i] * 100)}% done` : ''}">${name}<span class="fill"><i style="width:${Math.round((sh[i] || 0) * 100)}%"></i></span></button>`).join('')}</div>
+      ${view.y === ny && view.m === nm && y === ny ? '' : '<button class="btn" data-now>Go to this month</button>'}`;
+    if (focus) el.querySelector(focus)?.focus();
+  };
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.y) { y += +b.dataset.y; draw(`[data-y="${b.dataset.y}"]`); const at = y; ensureYear(y).then(() => { if (at === y && el.isConnected) draw(); }); return; }
+    if ('now' in b.dataset) { pop.close(); return jumpToToday(); }
+    if (b.dataset.pick) go(y, +b.dataset.pick);
+  });
+  draw(); (el.querySelector('[aria-pressed=true]') || el.querySelector('button')).focus({ preventScroll: true });
 }
 
 /**
@@ -188,7 +286,8 @@ export function fit(table, holder) {
   // a name that is only a little too long is written smaller instead of being cut off
   const names = [...table.querySelectorAll('tbody .nm .hname')];
   names.forEach(n => { n.style.fontSize = ''; });
-  const need = names.map(n => { const k = n.clientWidth && n.scrollWidth > n.clientWidth ? (n.clientWidth - 1) / n.scrollWidth : 0; return k >= .74 ? k : 0; });
+  const wide = document.createRange();
+  const need = names.map(n => { wide.selectNodeContents(n); const w = n.clientWidth, full = Math.max(n.scrollWidth, wide.getBoundingClientRect().width), k = w && full > w ? (w - 5) / full : 0; return k >= .74 ? k : 0; });
   names.forEach((n, i) => { if (need[i]) n.style.fontSize = `calc(var(--ns) * ${((slim ? .84 : 1) * need[i]).toFixed(3)})`; });
 }
 
@@ -348,7 +447,7 @@ function renderToday() {
       <button class="x" data-hide aria-label="Hide for today">${icon('close')}</button></div>
     ${left.length ? `<div class="chips">${left.map(h => {
       const e = getEntry(h.id, today());
-      return `<button class="chip" data-h="${esc(h.id)}" style="--hc:${esc(inkOf(h))}" aria-label="Mark ${esc(h.name)} done today"><i></i><span>${esc(h.name)}</span>${isAmount(h) ? `<small>${e?.amount ? shortAmount(h, e.amount) + ' / ' : ''}${shortAmount(h, +h.goal || 1)}</small>` : ''}</button>`;
+      return `<button class="chip" data-h="${esc(h.id)}" style="--hc:${esc(inkOf(h))}" aria-label="${esc(h.name)}: mark done today"><i></i><span>${esc(h.name)}</span>${isAmount(h) ? `<small>${e?.amount ? shortAmount(h, e.amount) + ' / ' : ''}${shortAmount(h, +h.goal || 1)}</small>` : ''}</button>`;
     }).join('')}</div>` : ''}`;
   el.hidden = false;
   const chips = el.querySelector('.chips'); if (chips) chips.scrollLeft = strip;
@@ -390,10 +489,17 @@ export function gridHTML(o) {
   return state.settings.layout === 'cols' ? colsHTML(o, days) : rowsHTML(o, days);
 }
 
+/** The grid's top-left box: a plain heading, or the month itself. */
+function cornerHTML(y, m, word) {
+  if (state.settings.months !== 'corner') return word;
+  const arrow = (k, ic, l) => `<button data-nav="${k}" aria-label="${l}">${icon(ic)}</button>`;
+  return `<div class="cnav">${arrow('m-', 'left', 'Previous month')}<button data-nav="pick" class="cmon" aria-haspopup="dialog" aria-label="${MONTHS_LONG[m]} ${y}, choose a month">${MONTHS[m]}<i> ${y}</i></button>${arrow('m+', 'right', 'Next month')}</div>`;
+}
+
 /** Habits down the side, dates across the top (like the printed card). */
-function rowsHTML({ habits, get, rows, live }, days) {
-  const line = (name, cells, end = '', attr = '') => `<tr${attr}><th class="nm pin" scope="row">${name}</th>${cells}<td class="tot">${end}</td></tr>`;
-  let h = `<colgroup><col class="cn">${days.map(c => `<col class="d${c.lead ? ' lead' : ''}">`).join('')}<col class="ct"></colgroup><thead><tr><th class="hn pin" scope="col">Habit</th>${days.map(c => `<th scope="col" class="day${c.cls}" data-head="${c.ds}">${c.d}${sub(c)}</th>`).join('')}<th class="tot" scope="col">Done</th></tr></thead><tbody>`;
+function rowsHTML({ y, m, habits, get, rows, live }, days) {
+  const line = (name, cells, end = '', attr = '') => `<tr${attr}>${name ? `<th class="nm pin" scope="row">${name}</th>` : '<td class="nm pin"></td>'}${cells}<td class="tot">${end}</td></tr>`;
+  let h = `<colgroup><col class="cn">${days.map(c => `<col class="d${c.lead ? ' lead' : ''}">`).join('')}<col class="ct"></colgroup><thead><tr><th class="hn pin" scope="col">${cornerHTML(y, m, 'Habit')}</th>${days.map(c => `<th scope="col" class="day${c.cls}" data-head="${c.ds}">${c.d}${sub(c)}</th>`).join('')}<th class="tot" scope="col">Done</th></tr></thead><tbody>`;
   for (const x of habits) {
     let count = 0;
     const cells = days.map(c => { const r = cell(x, c, live, get); if (r.done && !c.lead) count++; return r.html; }).join('');
@@ -406,9 +512,9 @@ function rowsHTML({ habits, get, rows, live }, days) {
 }
 
 /** Habits across the top, dates going down. */
-function colsHTML({ habits, get, live }, days) {
+function colsHTML({ y, m, habits, get, live }, days) {
   const n = habits.map(() => 0);
-  let h = `<colgroup><col class="cd">${habits.map(() => '<col>').join('')}${live ? '<col class="cnote"><col class="cadd">' : ''}</colgroup><thead><tr><th class="hn pin" scope="col">Date</th>${habits.map(x =>
+  let h = `<colgroup><col class="cd">${habits.map(() => '<col>').join('')}${live ? '<col class="cnote"><col class="cadd">' : ''}</colgroup><thead><tr><th class="hn pin" scope="col">${cornerHTML(y, m, 'Date')}</th>${habits.map(x =>
     `<th class="hh" scope="col" data-h="${esc(x.id)}" style="--hc:${esc(inkOf(x))}">${live ? `<button class="hname" title="${esc(x.name)}: see stats">${esc(x.name)}</button>${habitTag(x)}` : `<span class="hname">${esc(x.name)}</span>`}</th>`).join('')}${live ? `<th class="hh" scope="col"><span class="nlabel">Notes</span></th><th class="hh"><button class="add" id="addb" aria-label="Add a habit">${icon('plus')}</button></th>` : ''}</tr></thead><tbody>`;
   for (const c of days) h += `<tr class="${c.cls.trim()}"><th class="dt${c.cls}" scope="row" data-head="${c.ds}"><b>${c.d}</b>${sub(c)}</th>${habits.map((x, i) => {
     const r = cell(x, c, live, get); if (r.done && !c.lead) n[i]++;
@@ -417,23 +523,28 @@ function colsHTML({ habits, get, live }, days) {
   return h + `</tbody><tfoot><tr><th class="tot" scope="row">Done</th>${habits.map((x, i) => `<td class="tot" style="--hc:${esc(inkOf(x))}">${n[i] || ''}</td>`).join('')}${live ? '<td class="tot"></td><td class="tot"></td>' : ''}</tr></tfoot>`;
 }
 
-export function renderTracker() {
-  if (!root || root.hidden) return;
+export function renderTracker() { if (root && !root.hidden) steady(draw); }
+function draw() {
   const { y, m } = view, s = state.settings, ym = `${y}-${pad(m + 1)}`, t = today(), $ = q => root.querySelector(q);
   const habits = activeHabits(), here = ym === t.slice(0, 7);
 
   renderToday();
-  $('#ttl').textContent = s.title || 'Habit tracker';
-  $('#motto').textContent = s.motto || '';
-  $('#yv').textContent = y;
-  $('#now').hidden = here;
-  $('#tabs').innerHTML = MONTHS.map((n, i) => `<button data-m="${i}" aria-pressed="${i === m}" aria-label="${MONTHS_LONG[i]}">${n}</button>`).join('');
+  for (const [el, html] of [[$('#band'), bandHTML({ y, m, here })], [$('#mextra'), extraHTML(m)]]) {
+    if (el.shown === html) continue; // nothing new: don't disturb a finger that is on it
+    const nav = el.contains(document.activeElement) ? document.activeElement : null;
+    el.innerHTML = html; el.shown = html;
+    if (el.id === 'band') liveWheel(el);
+    if (nav) (el.querySelector(nav.dataset.m ? `[data-m="${nav.dataset.m}"]` : nav.dataset.go ? '[aria-current]' : `[data-nav="${nav.dataset.nav}"]`) || el.querySelector('button'))?.focus({ preventScroll: true });
+  }
+  const inCorner = grid.contains(document.activeElement) && document.activeElement.dataset.nav;
 
   const had = grid.contains(document.activeElement) ? document.activeElement.dataset : null;
   if (had?.day) focusKey ||= `${had.h || ''}|${had.day}`;
   grid.innerHTML = gridHTML({ y, m, habits, rows: s.rows, live: true });
   fit(grid, box);
   if (scrolledFor !== ym) { scrolledFor = ym; scrollToToday(); }
+
+  if (inCorner) grid.querySelector(`[data-nav="${inCorner}"]`)?.focus({ preventScroll: true });
 
   // one box is reachable with Tab; arrow keys do the rest
   const [fh, fd] = focusKey.split('|');

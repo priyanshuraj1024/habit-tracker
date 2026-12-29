@@ -1,12 +1,12 @@
 // Settings: habits, every look-and-feel option, the app and your account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, habitById, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261230011014';
-import { DEMO } from './supabase.js?v=20261230011014';
-import { esc, icon, toast, disarmLater, isPhone } from './ui.js?v=20261230011014';
-import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261230011014';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261230011014';
-import { gridHTML, fit, openAdd, fmtAmount } from './tracker.js?v=20261230011014';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, habitById, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261230020053';
+import { DEMO } from './supabase.js?v=20261230020053';
+import { esc, icon, toast, disarmLater, isPhone, steady } from './ui.js?v=20261230020053';
+import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261230020053';
+import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261230020053';
+import { gridHTML, bandHTML, extraHTML, centreWheel, fit, openAdd, fmtAmount } from './tracker.js?v=20261230020053';
 
 const SECTIONS = [['habits', 'Habits'], ['theme', 'Theme'], ['card', 'Card'], ['grid', 'Grid'], ['writing', 'Writing'], ['app', 'App & account']];
 const PX = ['lineWidth', 'cardRadius', 'boxGap', 'rowHeight', 'nameSize', 'titleSize'];
@@ -28,6 +28,23 @@ const pan = (title, sub, body, cls = '') => `<div class="pan ${cls}"><h2>${title
 const fontSelect = key => `<select data-k="${key}">${FONT_GROUPS.map(([g, list]) => `<optgroup label="${g}">${list.map(([f]) => `<option ${state.settings[key] === f ? 'selected' : ''}>${f}</option>`).join('')}</optgroup>`).join('')}</select>`;
 
 /* ---------- the panels in each section ---------- */
+// little drawings of each header: a title line, then where the months go
+const bit = (x, y, w, h, on) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" ${on ? 'class="on"' : ''}/>`, line = bit(4, 6, 20, 4), row = (n, w, y, h, on) => Array.from({ length: n }, (_, i) => bit(4 + i * (56 / n), y, w, h, i === on)).join('');
+const MONTH_STYLES = [
+  ['tabs', 'All months', line + row(6, 7.5, 17, 8, 4), 'Every month as a label. One tap to any month, but it takes the most room.'],
+  ['letters', 'Letters', line + row(12, 3.2, 18, 5, 8), 'One slim row of initials: J F M A and so on.'],
+  ['bar', 'Year bar', line + row(12, 3.6, 20, 3, 8) + Array.from({ length: 8 }, (_, i) => `<rect class="on" x="${4 + i * 56 / 12}" y="20" width="${[1, 2, 1.6, 2.6, 2.2, 3, 3.6, 2.8][i]}" height="3" rx="1"/>`).join(''), 'Each month fills up as you do your habits, so the header shows your year.'],
+  ['wheel', 'Wheel', line + bit(20, 17, 24, 8, 1) + bit(4, 19, 11, 4) + bit(49, 19, 11, 4), 'This month large in the middle, the ones around it smaller. Spin it sideways, or tap a neighbour.'],
+  ['side', 'Side tabs', line + Array.from({ length: 6 }, (_, i) => bit(54, 3 + i * 4.2, 8, 3.4, i === 3)).join('') + '<path d="M4 14h44M4 19h44M4 24h44"/>', 'Months down the right edge of the card, like the dividers in a diary.'],
+  ['bottom', 'At the bottom', line + '<path d="M4 14h56M4 18.5h56"/>' + row(12, 3.2, 23, 4.5, 8), 'Months in one row under the grid, close to your thumb.'],
+  ['corner', 'In the grid', line + '<path d="M4 14h56M4 20h56M4 26h56M26 14v12"/>' + bit(6, 15.200, 17, 3.6, 1), 'The month sits in the corner box of the grid, with arrows, and takes no extra room.'],
+  ['arrows', 'Arrows', line + '<path d="M35 5l-3 3 3 3M57 5l3 3-3 3"/>' + bit(38, 6, 16, 4, 1), 'The month in the corner, with arrows on both sides.'],
+  ['menu', 'Drop-down', line + bit(35, 3, 26, 10) + '<path class="onl" d="M53 6.500l2.500 2.500 2.500-2.500"/>' + bit(38, 6.5, 11, 3, 1), 'One button in the corner that opens every month.'],
+  ['big', 'Big month', bit(4, 4, 14, 2.5) + bit(4, 11, 34, 9, 1) + '<path d="M51 12l-3 3 3 3M57 12l3 3-3 3"/>', 'The month as the headline, your title small above it.'],
+  ['plain', 'Just the month', line + bit(42, 6, 18, 4, 1), 'Only the month and year in the corner. Tap it to change.'],
+  ['hidden', 'Hidden', line, 'Only your title. Tap the title to change the month; the name shows up only when you are not on the current month.'],
+];
+
 const PANELS = {
   habits() {
     const list = allHabits();
@@ -74,8 +91,10 @@ const PANELS = {
         <label class="field">Title font ${fontSelect('headFont')}</label>
         ${range('titleSize', 'Title size', 12, 34, 1)}
         <h3>Title style</h3><div class="stack-seg">${seg('titleAlign', [['left', 'Left'], ['center', 'Centred']])}${seg('titleCase', [['upper', 'CAPITALS'], ['none', 'As typed']])}${seg('titleSpacing', [['tight', 'Tight'], ['normal', 'Normal'], ['wide', 'Wide']])}</div>
-        <h3>Header style</h3>${seg('headerStyle', [['solid', 'Solid'], ['gradient', 'Gradient'], ['stripes', 'Stripes'], ['light', 'Light']])}
-        <h3>Month tabs</h3>${seg('tabShape', [['square', 'Labels'], ['round', 'Pills'], ['text', 'Just text']])}`) +
+        <h3>Header style</h3>${seg('headerStyle', [['solid', 'Solid'], ['gradient', 'Gradient'], ['stripes', 'Stripes'], ['light', 'Light']])}`) +
+      pan('Months', 'How the header shows the month. Tap the month to pick another one, or swipe the header on a phone.', `<div class="sw months">${MONTH_STYLES.map(([v, l, art]) => `<button class="opt" data-set="months" data-val="${v}" aria-pressed="${s.months === v}"><svg viewBox="0 0 64 30" class="mini" aria-hidden="true">${art}</svg>${l}</button>`).join('')}</div>
+        <p class="msg">${MONTH_STYLES.find(x => x[0] === s.months)?.[3] || ''}</p>
+        ${['tabs', 'letters', 'bottom'].includes(s.months) ? `<h3>Shape</h3>${seg('tabShape', [['square', 'Labels'], ['round', 'Pills'], ['text', 'Just text']])}` : ''}${s.months === 'corner' ? check('showHeader', 'Title strip', 'Turn it off to give the whole card to your habits.') : ''}`) +
       pan('Frame', 'The shape of the card.', `
         <h3>Width on a computer</h3>${seg('cardWidth', [['full', 'Full'], ['medium', 'Medium'], ['narrow', 'Narrow']])}
         <h3>Spacing inside</h3>${seg('cardPad', [['compact', 'Compact'], ['comfy', 'Comfy'], ['spacious', 'Spacious']])}
@@ -136,7 +155,7 @@ export function mountSettings(el) {
   root.innerHTML = `
     <h1 class="page-title">Settings</h1>
     <nav class="secs" aria-label="Settings sections">${SECTIONS.map(([k, l]) => `<button data-sec="${k}">${l}</button>`).join('')}</nav>
-    <div class="preview-wrap" aria-hidden="true"><div class="card-wrap"><span class="deco"></span><div class="card"><div class="band"><div class="ttl-wrap"><div class="ttl" id="pttl"></div><div class="motto" id="pmotto"></div></div><div class="yr"><b>Preview</b></div><div class="tabs" id="ptabs"></div></div><div class="sheet"><div class="gscroll" id="pbox"><table class="g" id="pgrid"></table></div></div></div></div></div>
+    <div class="preview-wrap" aria-hidden="true"><div class="card-wrap"><span class="deco"></span><div class="card"><div class="band" id="pband"></div><div class="sheet"><div class="gscroll" id="pbox"><table class="g" id="pgrid"></table></div><div class="mextra" id="pextra"></div></div></div></div><span class="ptag">Preview</span></div>
     <div class="panels" id="spanels"></div>`;
   document.addEventListener('installable', () => renderSettings(true));
   root.addEventListener('click', onClick);
@@ -221,14 +240,14 @@ function onChange(e) {
 /** The small card that shows changes as you make them. */
 function renderPreview() {
   const s = state.settings, now = new Date(), $ = q => root.querySelector(q), phone = isPhone();
-  $('#pttl').textContent = s.title || 'Habit tracker';
-  $('#pmotto').textContent = s.motto || '';
-  $('#ptabs').innerHTML = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].map((m, i) => `<button tabindex="-1" aria-pressed="${i === 2}">${m}</button>`).join('');
+  root.querySelector('.preview-wrap').dataset.sec = section;
+  $('#pband').innerHTML = bandHTML({ y: now.getFullYear(), m: now.getMonth(), shares: [.3, .45, .4, .6, .55, .7, .8, .65, .75, .9, .7, .85].map((v, i) => i <= now.getMonth() ? v : null) }).replace(/<(\/?)h1/g, '<$1div').replace(/<button/g, '<button tabindex="-1"');
+  $('#pextra').innerHTML = extraHTML(now.getMonth()).replace(/<button/g, '<button tabindex="-1"');
   const mine = activeHabits().slice(0, 3);
   const habits = mine.length ? mine : [{ id: 'a', name: 'Read 10 pages', color: '#d6403a' }, { id: 'b', name: 'Walk', color: '#2f63d6' }, { id: 'c', name: 'Study 2 hours', color: '#2f9a55' }];
   const pattern = ['11101111011121', '10111001110111', '01110110111101'];
-  $('#pgrid').innerHTML = gridHTML({ y: now.getFullYear(), m: now.getMonth(), habits, rows: 0, live: false, days: s.layout === 'cols' ? 4 : phone ? 6 : 14, get: (id, d) => +(pattern[habits.findIndex(h => h.id === id)]?.[d - 1] || 0) });
-  fit($('#pgrid'), $('#pbox'));
+  $('#pgrid').innerHTML = gridHTML({ y: now.getFullYear(), m: now.getMonth(), habits, rows: 0, live: false, days: s.layout === 'cols' ? 4 : phone ? 6 : 14, get: (id, d) => +(pattern[habits.findIndex(h => h.id === id)]?.[d - 1] || 0) }).replace(/<button/g, '<button tabindex="-1"');
+  fit($('#pgrid'), $('#pbox')); centreWheel($('#pband'));
 }
 
 /** force = rebuild even if a control has focus */
@@ -236,7 +255,7 @@ export function renderSettings(force) {
   if (!root || root.hidden || !state.ready) return;
   const look = !['habits', 'app'].includes(section);
   root.querySelector('.preview-wrap').hidden = !look;
-  root.querySelectorAll('.secs button').forEach(b => { const on = b.dataset.sec === section; b.setAttribute('aria-pressed', on); if (on && force) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+  root.querySelectorAll('.secs button').forEach(b => { const on = b.dataset.sec === section; b.setAttribute('aria-pressed', on); if (on && force) { const n = b.parentElement; n.scrollLeft = b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2; } }); // sideways only: the page itself must not move
   if (look) renderPreview();
   if (section === 'writing') loadAllFonts();
   // while a slider is dragged, a colour picked or text typed, only the preview updates
@@ -245,6 +264,6 @@ export function renderSettings(force) {
   // redraw, then put the focus back on the same control
   const mark = a && root.contains(a) ? ['id', 'data-set', 'data-val', 'data-k', 'data-f', 'data-act', 'data-theme', 'data-tgroup', 'data-fgroup', 'data-open'].filter(k => a.hasAttribute(k)).map(k => `[${k}="${CSS.escape(a.getAttribute(k))}"]`).join('') : '';
   const he = a?.closest?.('.he')?.dataset.id;
-  root.querySelector('#spanels').innerHTML = PANELS[section]();
+  steady(() => { root.querySelector('#spanels').innerHTML = PANELS[section](); });
   if (mark) root.querySelector(`${he ? `.he[data-id="${CSS.escape(he)}"] ` : '#spanels '}${mark}`)?.focus({ preventScroll: true });
 }

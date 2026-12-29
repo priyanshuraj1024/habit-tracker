@@ -1,6 +1,6 @@
 // Turns the saved settings into the page's look (CSS variables + a few data attributes).
-import { state } from './store.js?v=20261230011014';
-import { valid, inkOn, isDark, readable, mix } from './color.js?v=20261230011014';
+import { state } from './store.js?v=20261230020053';
+import { valid, inkOn, isDark, readable, mix } from './color.js?v=20261230020053';
 
 const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 
@@ -162,6 +162,8 @@ export function applyTheme() {
   el.dataset.bg = ['solid', 'gradient', 'dots', 'grid'].includes(s.bgStyle) ? s.bgStyle : 'solid';
   el.dataset.tabs = ['square', 'round', 'text'].includes(s.tabShape) ? s.tabShape : 'square';
   const pick = (v, list, d) => list.includes(v) ? v : d;
+  el.dataset.months = pick(s.months, ['tabs', 'letters', 'bar', 'arrows', 'menu', 'big', 'plain', 'hidden', 'wheel', 'side', 'bottom', 'corner'], 'tabs');
+  el.dataset.band = s.months === 'corner' && s.showHeader === false ? 'off' : 'on';
   el.dataset.shadow = pick(s.shadow, ['none', 'soft', 'strong', 'hard'], 'soft');
   el.dataset.outline = pick(s.outline, ['off', 'thin', 'thick'], 'off');
   r.setProperty('--ocolor', `var(--${pick(s.outlineColor, ['frame', 'ink', 'accent'], 'frame')})`);
