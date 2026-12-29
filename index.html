@@ -4,51 +4,70 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Habit tracker</title>
-  <meta name="description" content="A monthly habit tracker card. Write your habits, mark each day, see your streaks.">
-  <meta name="theme-color" content="#1a1a1a">
+  <meta name="description" content="Your habits on one card a month. Mark each day, keep your streak, see how you're doing. Free, private and on every device.">
+  <meta name="theme-color" content="#a3765c">
+  <meta property="og:title" content="Habit tracker">
+  <meta property="og:description" content="Your habits on one card a month. Free, private and on every device.">
+  <meta property="og:type" content="website">
+  <!-- Put this device's saved look back before anything is drawn, so your colours never flash. -->
+  <script>
+    try {
+      const l = JSON.parse(localStorage.getItem('ht.look')), d = document.documentElement;
+      if (l) {
+        d.style.cssText = l.css; Object.assign(d.dataset, l.data);
+        document.querySelector('meta[name=theme-color]').content = l.desk;
+        if (/^https:\/\/fonts\.googleapis\.com\//.test(l.font)) { const f = document.createElement('link'); f.id = 'fonts-used'; f.rel = 'stylesheet'; f.href = l.font; document.head.append(f); }
+      }
+    } catch {}
+  </script>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Habits">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- base fonts; the handwriting font you pick is added by js/theme.js -->
+  <!-- base fonts; the ones you pick are added by js/theme.js -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="css/styles.css?v=20261230002557">
+  <link rel="stylesheet" href="css/styles.css?v=20261230010446">
 </head>
 <body>
-
   <!-- Sign-in screen (shown only when signed out) -->
   <div class="auth" id="auth" hidden></div>
 
   <!-- The app (shown when signed in) -->
   <div id="app" hidden>
     <header class="top">
-      <a class="logo" href="#tracker">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--frame)"/><rect x="7" y="7" width="8" height="8" rx="1.5" fill="none" stroke="#fff" stroke-width="2"/><rect x="17" y="7" width="8" height="8" rx="1.5" fill="var(--accent)"/><rect x="7" y="17" width="8" height="8" rx="1.5" fill="var(--accent)"/><path d="M18 18l6 6M24 18l-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
-        Habit tracker
+      <a class="logo" href="#tracker" aria-label="Habit tracker, go to the card">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--frame)"/><rect x="7" y="7" width="8" height="8" rx="1.5" fill="none" stroke="var(--frameink)" stroke-width="2"/><rect x="17" y="7" width="8" height="8" rx="1.5" fill="var(--accent)"/><rect x="7" y="17" width="8" height="8" rx="1.5" fill="var(--accent)"/><path d="M18 18l6 6M24 18l-6 6" stroke="var(--frameink)" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>Habit tracker</span><b id="bar-title"></b>
       </a>
-      <nav class="views" aria-label="Views">
-        <a href="#tracker" data-view="tracker">Tracker</a>
-        <a href="#stats" data-view="stats">Stats</a>
-        <a href="#settings" data-view="settings">Settings</a>
+      <nav class="views" aria-label="Pages">
+        <a href="#tracker" data-view="tracker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 14.5l2.4 2.3 5-5"/></svg>Tracker</a>
+        <a href="#stats" data-view="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4.5M19 20v-10"/></svg>Stats</a>
+        <a href="#study" data-view="study" class="only-phone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.500 0 6.500.500 8.500 2 2-1.500 5-2 8.500-2V4.500c-3.500 0-6.500.500-8.500 2zM12 6.500V20"/></svg>Study</a>
+        <a href="#settings" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17.500 7H20M4 17h2.500M11 17h9"/><circle cx="15.200" cy="7" r="2.300"/><circle cx="8.700" cy="17" r="2.300"/></svg>Settings</a>
       </nav>
-      <span class="sync" id="sync">Loading…</span>
+      <div class="sync" id="sync" data-s="saved" role="status"><span></span></div>
     </header>
 
-    <main>
+    <div class="wait" id="wait">
+      <div class="boxes" aria-label="Opening your card"><i></i><i></i><i></i></div>
+      <div><p>Can't reach your account right now.<br>Check your connection and try again.</p><button class="deskbtn">Try again</button></div>
+    </div>
+    <main hidden>
       <section id="view-tracker" hidden></section>
       <section id="view-stats" hidden></section>
-      <section id="view-settings" hidden></section>
       <section id="view-study" hidden></section>
+      <section id="view-settings" hidden></section>
     </main>
   </div>
 
   <div class="toast" id="toast" hidden role="status"></div>
+  <noscript><p style="padding:40px;text-align:center">Habit tracker needs JavaScript to run.</p></noscript>
 
-  <script type="module" src="js/app.js?v=20261230002557"></script>
+  <script type="module" src="js/app.js?v=20261230010446"></script>
 </body>
 </html>

@@ -1,43 +1,38 @@
 // Service worker: makes the app open instantly and work offline.
-// - The page itself (index.html): try the network first so updates show straight away; use the saved copy when offline.
-// - Our files carry a ?v= version stamp (tools/release.py), so a saved copy is always the right one: serve it from the cache.
-// - Fonts and the Supabase library from CDNs: cache after the first download.
-// - Supabase data requests are never cached here (the app keeps its own copy of your data).
-const CACHE = 'habit-tracker-v1';
+// tools/release.py fills in the version and the file list, so each release is saved whole, and old ones are cleared out.
+const VERSION = '20261230010446';
+const FILES = ["css/styles.css?v=20261230010446", "js/app.js?v=20261230010446", "js/auth.js?v=20261230010446", "js/color.js?v=20261230010446", "js/config.js?v=20261230010446", "js/dates.js?v=20261230010446", "js/marks.js?v=20261230010446", "js/outbox.js?v=20261230010446", "js/settings.js?v=20261230010446", "js/stats.js?v=20261230010446", "js/store.js?v=20261230010446", "js/study.js?v=20261230010446", "js/supabase.js?v=20261230010446", "js/theme.js?v=20261230010446", "js/tracker.js?v=20261230010446", "js/ui.js?v=20261230010446", "js/vendor/supabase.js?v=20261230010446", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/apple-touch-icon.png"];
+const APP = 'app-' + VERSION, FONTS = 'fonts-1';
 
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(APP);
+  await c.put('index', await fetch('./index.html', { cache: 'reload' }));
+  await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })));
+  await self.skipWaiting();
+})()));
+
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== APP && k !== FONTS) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+/** The newest page from the internet, or the saved one if that is slow or impossible. */
+async function page() {
+  const saved = caches.match('index');
+  const fresh = fetch('./index.html', { cache: 'no-cache' }).then(async r => { if (!r.ok) throw r; (await caches.open(APP)).put('index', r.clone()); return r; });
+  const slow = new Promise(r => setTimeout(r, 2500)).then(() => saved);
+  try { return await Promise.race([fresh, slow]) || await fresh; } catch { return await saved || Response.error(); }
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET') return;
-  if (url.hostname.endsWith('.supabase.co')) return;
-
-  // the page: network first, saved copy when offline
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('index', copy)); return res; })
-        .catch(() => caches.match('index'))
-    );
-    return;
-  }
-
-  const ours = url.origin === location.origin && url.pathname.startsWith('/habit-tracker/');
-  const cdn = /(^|\.)fonts\.(googleapis|gstatic)\.com$|^cdn\.jsdelivr\.net$/.test(url.hostname);
-  if (!ours && !cdn) return;
-
-  // versioned files, fonts and libraries: cache first
-  e.respondWith(
-    caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok || res.type === 'opaque') {
-        const copy = res.clone();
-        caches.open(CACHE).then(async c => {
-          await c.put(req, copy);
-          // drop older versions of the same file so the cache doesn't grow with every update
-          if (ours && url.search) for (const k of await c.keys()) { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) c.delete(k); }
-        });
-      }
-      return res;
-    }))
-  );
+  if (req.mode === 'navigate') return e.respondWith(page());
+  const ours = url.origin === location.origin && url.href.startsWith(self.registration.scope) && !url.pathname.endsWith('index.html');
+  const font = /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+  if (!ours && !font) return; // your data always comes from the database, never from here
+  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+    if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(font ? FONTS : APP).then(c => c.put(req, copy)); }
+    return res;
+  })));
 });

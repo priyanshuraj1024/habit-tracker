@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Stamp a new version on every script/stylesheet link so browsers fetch fresh files after a push.
+"""Get a release ready. Run before every commit:  python3 tools/release.py
 
-Run before committing:  python3 tools/release.py
-It rewrites  './store.js'  ->  './store.js?v=<stamp>'  in all js/*.js imports, and the
-<script>/<link> tags in index.html. Every file gets the same stamp, so each module loads once.
+1. Stamps a new version on every script and stylesheet link, so browsers fetch the new files straight away.
+2. Writes that version and the full file list into sw.js, so the whole app is saved for offline use.
 """
-import re, time, pathlib
+import json, pathlib, re, time
+
 root = pathlib.Path(__file__).resolve().parent.parent
 v = time.strftime('%Y%m%d%H%M%S')
-pat_js = re.compile(r"""(from\s+['"]|import\(\s*['"])(\.{1,2}/[\w./-]+?\.js)(\?v=\w+)?(['"])""")
+link = re.compile(r"""(from\s+['"]|import\(\s*['"])(\.{1,2}/[\w./-]+?\.js)(\?v=\w+)?(['"])""")
 for f in (root / 'js').glob('*.js'):
-    s = f.read_text()
-    f.write_text(pat_js.sub(lambda m: f"{m[1]}{m[2]}?v={v}{m[4]}", s))
-idx = root / 'index.html'
-s = idx.read_text()
-s = re.sub(r'(src="js/app\.js|href="css/styles\.css)(\?v=\w+)?"', lambda m: f'{m[1]}?v={v}"', s)
-idx.write_text(s)
+    f.write_text(link.sub(lambda m: f"{m[1]}{m[2]}?v={v}{m[4]}", f.read_text()))
+page = root / 'index.html'
+page.write_text(re.sub(r'(src="js/app\.js|href="css/styles\.css)(\?v=\w+)?"', lambda m: f'{m[1]}?v={v}"', page.read_text()))
+
+files = [f'{p.relative_to(root).as_posix()}?v={v}' for p in sorted([*root.glob('js/**/*.js'), *root.glob('css/*.css')])]
+files += ['manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png']
+sw = root / 'sw.js'
+s = re.sub(r"const VERSION = '\w+';", f"const VERSION = '{v}';", sw.read_text())
+sw.write_text(re.sub(r'const FILES = \[.*?\];', lambda _: 'const FILES = ' + json.dumps(files) + ';', s, flags=re.S))
 print('version', v)

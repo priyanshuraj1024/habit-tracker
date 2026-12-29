@@ -9,35 +9,40 @@ Built with plain HTML, CSS and JavaScript (ES modules, no build step), hosted on
 ## Project layout
 
 ```
-index.html          the single page
+index.html          the single page (also restores your colours before the first paint)
 css/styles.css      all styling (theme colours are CSS variables)
-js/app.js           start-up, sign-in state, page switching
+js/app.js           start-up, sign-in state, page switching, new days, new versions
 js/auth.js          sign in / create account / reset password screens
-js/store.js         all data: habits, marks, settings, saving to Supabase
-js/tracker.js       the card: month tabs, grid, marking boxes, the lock
+js/supabase.js      the Supabase client and sign-in checks
+js/store.js         all data: habits, marks, notes, settings; this device's copy; merging with the cloud
+js/outbox.js        every change waits here until the cloud confirms it (survives closing the app)
+js/tracker.js       the card: month tabs, grid, marking boxes, the lock, Today strip, printing
 js/settings.js      the settings page
 js/stats.js         stats page: numbers, graphs, year map, badges
 js/study.js         study mode page
 js/marks.js         the cross / tick / sketch drawings
 js/theme.js         turns settings into CSS variables
+js/color.js         contrast maths, so text stays readable on any colours
+js/ui.js            pop-ups, bottom sheets, messages, icons
 js/dates.js         date helpers
+js/vendor/          supabase-js 2.120.0, kept here so nothing depends on another site
+js/config.js        Supabase project URL + publishable key
 sw.js               offline support (service worker)
 manifest.webmanifest  app name and icons for installing
-tools/release.py    stamps a new version on file links before each push
-js/config.js        Supabase project URL + anon key
-supabase/schema.sql database tables and security rules
+tools/release.py    run before every push: stamps a new version on file links and in sw.js
+supabase/           database tables and security rules
 ```
 
 ## How it works
 
-- **Marking:** tap a box = done, tap again = clear. Right-click (Mac) or long-press (phone) = rest day, which doesn't break a streak.
+- **Marking:** tap a box (or a habit in the Today strip) = done, tap again = clear. On a keyboard: arrows, Enter, and R for a rest day. Right-click (Mac) or long-press (phone) = rest day, which doesn't break a streak.
 - **Lock:** when locked, only today and the 2 days before can be changed. Turn it on or off in Settings.
 - **Habit types:** tick (done / not), count (e.g. 8 glasses) or time (e.g. study 120 min). Count and time habits count as done when the goal is reached; partial days show the amount.
 - **Weekly goals:** e.g. gym 4× a week; the summary shows this week's progress.
 - **Notes:** the Notes row on the card holds one note per day.
-- **Layout:** habits in rows (like the printed card) or habits in columns with dates going down (Settings → Card layout).
+- **Layout:** habits in rows (like the printed card) or habits in columns with dates going down (Settings → Grid).
 - **Habits carry over** to every month. Archive a habit to take it off the card but keep its history.
-- **Saving:** changes show instantly and save to Supabase in the background. If you're offline they retry until they get through. You stay signed in on each device until you sign out.
+- **Saving:** the card opens at once from this device's copy, then checks the cloud. Changes show instantly and wait in an outbox until Supabase confirms them, so being offline, closing the app or an expired sign-in never loses them. Two devices changing different things both keep their changes. You stay signed in on each device until you sign out.
 - **Privacy:** every table uses Row Level Security, so each account can only read and write its own rows.
 
 ## Setup (one time)
@@ -65,3 +70,4 @@ python3 -m http.server 8000
 - [x] Phase 4: stats (per habit and combined), year map, monthly and weekday graphs, quick facts, badges
 - [x] Phase 5: study mode (terms, subjects, exam dates and scores, countdowns, modules, study-time log)
 - [x] Phase 6: install as an app (works offline), unmarked-today nudge + app icon count, printable card, fonts loaded on demand
+- [x] Polish: instant and offline opening, outbox, phone tab bar and bottom sheets, undo, keyboard use

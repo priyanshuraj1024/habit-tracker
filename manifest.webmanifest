@@ -3,8 +3,8 @@
   "short_name": "Habits",
   "description": "A monthly habit tracker card with stats and study mode.",
   "id": "/habit-tracker/",
-  "start_url": "/habit-tracker/#tracker",
-  "scope": "/habit-tracker/",
+  "start_url": "./#tracker",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#1a1a1a",
   "theme_color": "#1a1a1a",
@@ -14,7 +14,7 @@
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Stats", "url": "/habit-tracker/#stats" },
-    { "name": "Study mode", "url": "/habit-tracker/#study" }
+    { "name": "Stats", "url": "./#stats" },
+    { "name": "Study", "url": "./#study" }
   ]
 }

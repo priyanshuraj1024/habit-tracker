@@ -1,14 +1,8 @@
 // Turns the saved settings into the page's look (CSS variables + a few data attributes).
-import { state } from './store.js?v=20261230002557';
+import { state } from './store.js?v=20261230010446';
+import { valid, inkOn, isDark, readable, mix } from './color.js?v=20261230010446';
 
-const valid = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888';
 const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
-
-/** Rough brightness 0-255, used to pick readable text on top of a colour. */
-export function brightness(hex) {
-  const n = parseInt(valid(hex).slice(1), 16);
-  return (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
-}
 
 /** Ready-made colour themes, in groups for the picker.
  *  desk = page background, frame = card header, card = paper, ink = text, grid = lines, accent = highlight, tab = month tabs */
@@ -138,11 +132,20 @@ export function loadFonts(id, families) {
 export const loadAllFonts = () => FONT_GROUPS.forEach(([, list], i) => loadFonts('fonts-all-' + i, list.map(f => f[0])));
 
 export function applyTheme() {
+  if (state.user && !state.ready) return; // still opening: keep the remembered look
   const s = state.settings, c = s.colors, el = document.documentElement, r = el.style;
   for (const [k] of COLOR_FIELDS) r.setProperty('--' + k, valid(c[k]));
-  r.setProperty('--tabink', brightness(c.tab) > 140 ? '#1a1a1a' : '#ffffff');
-  r.setProperty('--accentink', brightness(c.accent) > 140 ? '#111111' : '#ffffff');
-  r.setProperty('--onDesk', brightness(c.desk) > 150 ? '#1a1a1a' : '#ffffff');
+  // text colours are worked out from what they sit on, so any colour you pick stays readable
+  const card = valid(c.card), accent = valid(c.accent);
+  r.setProperty('--ink', readable(c.ink, card, 7));
+  r.setProperty('--tabink', inkOn(valid(c.tab)));
+  r.setProperty('--accentink', inkOn(accent));
+  r.setProperty('--frameink', inkOn(valid(c.frame)));
+  r.setProperty('--onDesk', inkOn(valid(c.desk)));
+  r.setProperty('--accent-card', readable(accent, card));               // the highlight used as text on the card
+  r.setProperty('--accent-frame', readable(accent, valid(c.frame)));    // ... and on the header
+  r.setProperty('--danger', readable('#c0392b', card, 4.5));
+  r.setProperty('--cardsolid', mix(valid(c.desk), card, num(s.paperAlpha, 60, 100, 100) / 100)); // see-through paper, as one flat colour
   loadFonts('fonts-used', [s.nameFont, s.headFont]);
   r.setProperty('--nf', `'${s.nameFont}', cursive`);
   r.setProperty('--hf', `'${s.headFont}', sans-serif`);
@@ -168,7 +171,7 @@ export function applyTheme() {
   el.dataset.deco = pick(s.deco, ['none', 'pin', 'tape', 'magnet'], 'none');
   el.dataset.paper = pick(s.paper, ['plain', 'lined', 'dots', 'grid'], 'plain');
   r.setProperty('--palpha', num(s.paperAlpha, 60, 100, 100) + '%');
-  r.setProperty('--blur', num(s.paperAlpha, 60, 100, 100) < 100 ? '10px' : '0px');
+  el.dataset.glass = num(s.paperAlpha, 60, 100, 100) < 100 ? 'on' : 'off';
   el.dataset.header = pick(s.headerStyle, ['solid', 'gradient', 'stripes', 'light'], 'solid');
   el.dataset.talign = pick(s.titleAlign, ['left', 'center'], 'left');
   el.dataset.tcase = pick(s.titleCase, ['upper', 'none'], 'upper');
@@ -180,6 +183,18 @@ export function applyTheme() {
   r.setProperty('--cnw', cw + 'px');
   el.dataset.nwrap = s.nameWrap === 'wrap' ? 'wrap' : 'cut';
   el.dataset.layout = s.layout === 'cols' ? 'cols' : 'rows';
-  el.style.colorScheme = brightness(c.card) < 100 ? 'dark' : 'light';
+  r.colorScheme = isDark(card) ? 'dark' : 'light';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', valid(c.desk));
+  rememberLook(el);
+}
+
+/** Keep the finished look on this device; index.html puts it back before anything is drawn, so your colours never flash. */
+let lastLook = '';
+function rememberLook(el) {
+  if (!state.ready) return;
+  const { view, ...data } = el.dataset;
+  const look = JSON.stringify({ css: el.style.cssText, data, font: document.getElementById('fonts-used')?.href, desk: valid(state.settings.colors.desk) });
+  if (look === lastLook) return;
+  lastLook = look;
+  try { localStorage.setItem('ht.look', look); } catch {}
 }
