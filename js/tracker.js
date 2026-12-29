@@ -1,8 +1,8 @@
 // The tracker card: month tabs, the grid of days, marking boxes, notes.
-import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261226214020';
-import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261226214020';
-import { markSvg } from './marks.js?v=20261226214020';
-import { toast, esc, popover, closePopover } from './ui.js?v=20261226214020';
+import { state, activeHabits, getEntry, setEntry, setAmount, isDone, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261230001227';
+import { MONTHS, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261230001227';
+import { markSvg } from './marks.js?v=20261230001227';
+import { toast, esc, popover, closePopover } from './ui.js?v=20261230001227';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };

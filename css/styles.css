@@ -445,3 +445,25 @@ table.g .nm { background: color-mix(in srgb, var(--card) var(--palpha), transpar
 @media print { .deco { display: none !important; } .card-wrap { transform: none !important; } .card { background: var(--card) !important; outline: none !important; } }
 [data-cw=medium] #view-tracker > :is(.nudge, .hint, .month-sum) { max-width: 1000px; margin-inline: auto; }
 [data-cw=narrow] #view-tracker > :is(.nudge, .hint, .month-sum) { max-width: 780px; margin-inline: auto; }
+
+/* ============ Phones: habit names pinned left, Done pinned right ============ */
+@media (max-width: 700px) {
+  table.g th.nm, table.g thead th.hn, table.g tfoot th {
+    position: sticky; left: 0; z-index: 2;
+    background: var(--card);              /* solid, so scrolled days don't show through */
+    box-shadow: 1px 0 0 var(--grid), 6px 0 8px -6px rgba(0,0,0,.25);
+  }
+  table.g td.tot, table.g th.tot {
+    position: sticky; right: 0; z-index: 2; background: var(--card);
+    box-shadow: -1px 0 0 var(--grid), -6px 0 8px -6px rgba(0,0,0,.25);
+  }
+  table.g col.cn { width: 118px; }
+  table.g col.ct { width: 40px; }
+  /* pinned cells stick to the scroll box edge, so no side padding there */
+  #view-tracker .sheet, #view-study .sheet { padding-inline: 0; }
+  #view-tracker table.g, #view-study table.g { border-left: 0; border-right: 0; }
+  .study-g col.cn { width: 96px; }
+  .nm .tag { font-size: 9px; padding: 0 4px; right: 4px; }
+  .nm:has(.tag) .hname { padding-right: 46px; }
+  [data-box=rounded] table.g th.nm, [data-box=circle] table.g th.nm { border-radius: 0; }
+}
