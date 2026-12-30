@@ -184,6 +184,9 @@ col.cn { width: var(--namew, 180px); } col.ct { width: var(--donew, 46px); } .sl
 td.c, td.note { cursor: pointer; color: var(--hc); height: var(--rowh); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 td.c svg { display: block; width: 100%; height: var(--rowh); padding: 1px; stroke: currentColor; stroke-width: var(--pen); stroke-linecap: round; stroke-linejoin: round; fill: none; overflow: visible; }
 td.c svg[preserveAspectRatio=none] { overflow: hidden; padding: 0; }
+.pat { display: block; width: 100%; height: var(--rowh); background: currentColor; -webkit-mask-repeat: repeat; mask-repeat: repeat; -webkit-mask-position: center; mask-position: center; }
+td.c svg.drawn { stroke-width: calc(var(--pen) * .85); } .drawn path { vector-effect: non-scaling-stroke; } .drawn .broad, .drawn .broad path { stroke-width: calc(var(--rowh) * .15 + var(--pen) * .8px); }
+[data-wash=on] .g td.c.ok { background: color-mix(in srgb, var(--hc) 17%, transparent); }
 .part { display: grid; place-items: center; height: var(--rowh); font: 700 10px Inter, sans-serif; letter-spacing: -.02em; background: color-mix(in srgb, var(--hc) 17%, transparent); border-radius: inherit; }
 td.note { color: var(--accent-card); } td.note svg { width: 17px; height: 17px; display: block; margin: auto; }
 .we { background: color-mix(in srgb, var(--grid) 11%, transparent); }
@@ -321,6 +324,9 @@ input[type=range] { accent-color: var(--accent); }
 .opt[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--accent-card); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .opt svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: var(--pen); stroke-linecap: round; stroke-linejoin: round; } .shape { width: 24px; height: 24px; border: 2px solid; }
 .fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 4px)), 1fr)); gap: 8px; margin-top: 14px; }
+.fills { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); margin-top: 12px; } .fills .opt { min-height: 82px; align-content: start; padding-top: 12px; line-height: 1.25; } .fills .opt svg:not(.drawn, .box svg) { width: 34px; height: 34px; } .fills .opt { --mk: var(--hc, var(--accent-card)); } .fills .opt > svg, .fills .box { color: var(--mk); }
+.fills .box { display: block; width: 58px; height: 34px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1.5px var(--edge); --rowh: 34px; } .opt .box svg { width: 100%; height: 100%; display: block; } .opt .box svg.drawn { stroke-width: calc(var(--pen) * .85); }
+.who { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; } .who button { display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px; border-radius: 99px; background: var(--soft); font-weight: 600; font-size: 14px; } .who .dot { width: 10px; height: 10px; border-radius: 9px; background: var(--hc); } .who button[aria-pressed=true] { background: var(--ink); color: var(--cardsolid); }
 .months { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } .opt .mini { width: 100%; max-width: 84px; height: auto; stroke-width: 1.8; border-radius: 5px; background: var(--frame); padding: 2px; }
 .mini rect { fill: var(--frameink); opacity: .45; stroke: none; } .mini path { stroke: var(--frameink); opacity: .7; } .mini .on { fill: var(--accent); opacity: 1; }
 .ptag { z-index: 9; position: absolute !important; left: 50%; bottom: -10px; transform: translateX(-50%); font: 600 11px/20px Inter, sans-serif; height: 20px; padding: 0 10px; white-space: nowrap; border-radius: 99px; background: var(--ink); color: var(--cardsolid); }
@@ -442,5 +448,5 @@ table.st { width: 100%; border-collapse: collapse; font-size: 14px; font-variant
   .print-mon { display: inline !important; font: 700 15px var(--hf); } .band .ml { display: inline !important; }
   .band { display: grid !important; grid-template-columns: 1fr auto !important; padding: 14px 18px !important; } .tabs { grid-template-columns: repeat(12, 1fr) !important; } .sheet { padding: 12px 18px 16px !important; }
   .gscroll { overflow: visible !important; max-height: none !important; } table.g { width: 100% !important; } col.cn { width: 180px !important; } col.d { width: auto !important; } col.ct { width: 46px !important; } .g :is(th, td) { position: static !important; }
-  .print-blank :is(td.c svg, td.c .part, td.tot) { visibility: hidden; } .print-blank .g :is(td.td, thead .td, .dt.td) { background: none !important; color: inherit !important; }
+  .print-blank [data-wash=on] td.c.ok, [data-wash=on] .print-blank td.c.ok { background: none !important; } .print-blank :is(td.c svg, td.c .pat, td.c .part, td.tot) { visibility: hidden; } .print-blank .g :is(td.td, thead .td, .dt.td) { background: none !important; color: inherit !important; }
 }

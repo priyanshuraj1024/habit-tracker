@@ -1,7 +1,7 @@
 // Service worker: makes the app open instantly and work offline.
 // tools/release.py fills in the version and the file list, so each release is saved whole, and old ones are cleared out.
-const VERSION = '20261230020053';
-const FILES = ["css/styles.css?v=20261230020053", "js/app.js?v=20261230020053", "js/auth.js?v=20261230020053", "js/color.js?v=20261230020053", "js/config.js?v=20261230020053", "js/dates.js?v=20261230020053", "js/marks.js?v=20261230020053", "js/outbox.js?v=20261230020053", "js/settings.js?v=20261230020053", "js/stats.js?v=20261230020053", "js/store.js?v=20261230020053", "js/study.js?v=20261230020053", "js/supabase.js?v=20261230020053", "js/theme.js?v=20261230020053", "js/tracker.js?v=20261230020053", "js/ui.js?v=20261230020053", "js/vendor/supabase.js?v=20261230020053", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/apple-touch-icon.png"];
+const VERSION = '20261230235327';
+const FILES = ["css/styles.css?v=20261230235327", "js/app.js?v=20261230235327", "js/auth.js?v=20261230235327", "js/color.js?v=20261230235327", "js/config.js?v=20261230235327", "js/dates.js?v=20261230235327", "js/marks.js?v=20261230235327", "js/outbox.js?v=20261230235327", "js/settings.js?v=20261230235327", "js/stats.js?v=20261230235327", "js/store.js?v=20261230235327", "js/study.js?v=20261230235327", "js/supabase.js?v=20261230235327", "js/theme.js?v=20261230235327", "js/tracker.js?v=20261230235327", "js/ui.js?v=20261230235327", "js/vendor/supabase.js?v=20261230235327", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 const APP = 'app-' + VERSION, FONTS = 'fonts-1';
 
 self.addEventListener('install', e => e.waitUntil((async () => {

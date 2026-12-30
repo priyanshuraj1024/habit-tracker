@@ -2,16 +2,19 @@
 // The UI changes `state` instantly; outbox.js then delivers the change to Supabase.
 // A copy is kept in localStorage so the card shows immediately when the app opens.
 
-import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230020053';
-import { today, addDays } from './dates.js?v=20261230020053';
-import { readable, valid } from './color.js?v=20261230020053';
-import { openOutbox, enqueue, discard, flush, waiting, isProtected, nowMark, setOnline } from './outbox.js?v=20261230020053';
+import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230235327';
+import { today, addDays } from './dates.js?v=20261230235327';
+import { readable, valid } from './color.js?v=20261230235327';
+import { openOutbox, enqueue, discard, flush, waiting, isProtected, nowMark, setOnline } from './outbox.js?v=20261230235327';
 
 export const DEFAULT_SETTINGS = {
   theme: 'classic',
   colors: { desk: '#a3765c', frame: '#1a1a1a', card: '#ffffff', ink: '#1a1a1a', grid: '#8c8c8c', accent: '#ff7a1a', tab: '#ffffff' },
   mark: 'x',
   pen: 2.2,
+  habitMarks: {},          // habit id -> its own filling, when it has one
+  patSize: 1,              // size of the repeating patterns
+  wash: false,             // light tint behind the filling
   wobble: true,
   nameFont: 'Caveat',
   nameSize: 22,

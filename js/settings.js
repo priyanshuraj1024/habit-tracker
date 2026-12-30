@@ -1,19 +1,19 @@
 // Settings: habits, every look-and-feel option, the app and your account.
 // Every change is saved to your account straight away (see updateSettings in store.js),
 // so it is the same next time and on every device.
-import { state, DEFAULT_SETTINGS, allHabits, activeHabits, habitById, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261230020053';
-import { DEMO } from './supabase.js?v=20261230020053';
-import { esc, icon, toast, disarmLater, isPhone, steady } from './ui.js?v=20261230020053';
-import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261230020053';
-import { MARK_NAMES, MARK_SHAPES } from './marks.js?v=20261230020053';
-import { gridHTML, bandHTML, extraHTML, centreWheel, fit, openAdd, fmtAmount } from './tracker.js?v=20261230020053';
+import { state, DEFAULT_SETTINGS, allHabits, activeHabits, habitById, addHabit, updateHabit, moveHabit, deleteHabit, updateSettings, inkOf } from './store.js?v=20261230235327';
+import { DEMO } from './supabase.js?v=20261230235327';
+import { esc, icon, toast, disarmLater, isPhone, steady } from './ui.js?v=20261230235327';
+import { PRESETS, THEME_GROUPS, COLOR_FIELDS, FONT_GROUPS, fontScale, loadAllFonts } from './theme.js?v=20261230235327';
+import { MARK_GROUPS, markSvg, markFor, isSymbol } from './marks.js?v=20261230235327';
+import { gridHTML, bandHTML, extraHTML, centreWheel, fit, openAdd, fmtAmount } from './tracker.js?v=20261230235327';
 
-const SECTIONS = [['habits', 'Habits'], ['theme', 'Theme'], ['card', 'Card'], ['grid', 'Grid'], ['writing', 'Writing'], ['app', 'App & account']];
+const SECTIONS = [['habits', 'Habits'], ['theme', 'Theme'], ['card', 'Card'], ['grid', 'Grid'], ['writing', 'Writing'], ['marks', 'Marks'], ['app', 'App & account']];
 const PX = ['lineWidth', 'cardRadius', 'boxGap', 'rowHeight', 'nameSize', 'titleSize'];
 // what "Reset look" puts back (habits, the lock, week start and study term are left alone)
 const KEEP = ['lockPast', 'weekStart', 'studyTerm', 'nudge', 'appBadge'];
 
-let root, section = 'habits', openHabit = null, armed = '', fontGroup = -1, themeGroup = -1;
+let root, section = 'habits', openHabit = null, armed = '', fontGroup = -1, themeGroup = -1, markGroup = -1, markWho = '';
 
 /* ---------- small builders ---------- */
 const seg = (key, opts, label = '') => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, l]) =>
@@ -56,7 +56,7 @@ const PANELS = {
           <button class="he-h" data-open aria-expanded="${open}"><i class="dot"></i><span><b class="hname">${esc(h.name)}</b><small>${esc(how(h))}</small></span>${icon(open ? 'up' : 'down')}</button>
           ${open ? `<div class="he-b">
             <div class="two-in"><label class="grow">Name <input type="text" data-f="name" value="${esc(h.name)}" maxlength="60"></label><label>Colour <input type="color" data-f="color" value="${esc(h.color)}"></label></div>
-            ${state.settings.inkMode === 'one' ? '<p class="msg">All habits currently share one ink colour (Writing → Marks).</p>' : ''}
+            ${state.settings.inkMode === 'one' ? '<p class="msg">All habits currently share one ink colour (Marks → Ink).</p>' : ''}
             <div class="two-in">
               <label>Type <select data-f="kind"><option value="check">Tick: done or not</option><option value="count" ${h.kind === 'count' ? 'selected' : ''}>Count: 8 glasses</option><option value="time" ${h.kind === 'time' ? 'selected' : ''}>Time: study 2 hours</option></select></label>
               <label>How often <select data-f="per_week"><option value="0">Every day</option>${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${+h.per_week === n ? 'selected' : ''}>${n}× a week</option>`).join('')}</select></label>
@@ -125,10 +125,25 @@ const PANELS = {
       pan('Size and fit', '', `${range('nameSize', 'Size', 14, 30, 1)}
         <h3>Capitals</h3>${seg('nameCase', [['upper', 'CAPITALS'], ['none', 'As typed'], ['title', 'Title Case'], ['lower', 'lowercase']])}
         ${s.layout === 'cols' ? '' : `${range('nameCol', 'Name column', 70, 320, 10)}<p class="msg">How much room names get. On a phone it never takes more than half the card, so days stay visible.</p>
-        <h3>Long names</h3>${seg('nameWrap', [['cut', 'One line'], ['wrap', 'Two lines']])}`}`) +
-      pan('Marks', 'What a finished day looks like.', `<div class="sw">${MARK_NAMES.map(([k, l]) => `<button class="opt" data-set="mark" data-val="${k}" aria-pressed="${s.mark === k}"><svg viewBox="0 0 20 20" ${k === 'fill' || k === 'hatch' ? 'preserveAspectRatio="none"' : ''}>${MARK_SHAPES[k]}</svg>${l}</button>`).join('')}</div>
-        ${range('pen', 'Pen thickness', 1, 4, .2)}${check('wobble', 'Hand-drawn wobble')}
-        <h3>Ink</h3>${seg('inkMode', [['habit', 'A colour per habit'], ['one', 'One colour']])}${s.inkMode === 'one' ? `<div class="cols"><label><input type="color" id="ink-color" value="${esc(s.ink)}">Ink colour</label></div>` : ''}`);
+        <h3>Long names</h3>${seg('nameWrap', [['cut', 'One line'], ['wrap', 'Two lines']])}`}`);
+  },
+  marks() {
+    const s = state.settings, list = activeHabits(), who = list.find(h => h.id === markWho), own = list.filter(h => s.habitMarks?.[h.id]);
+    if (!who) markWho = '';
+    const now = who ? markFor(s, who.id) : s.mark, cur = Math.max(0, MARK_GROUPS.findIndex(([, l]) => l.some(([k]) => k === now))), open = markGroup < 0 ? cur : markGroup;
+    const swatch = k => isSymbol(k) ? markSvg(1, k, k, false) : `<span class="box">${markSvg(1, 'swatch' + k, k, true)}</span>`;
+    const help = who ? s.habitMarks?.[who.id] ? '<div class="acts"><button class="btn sm" data-marks="same">Go back to the shared one</button></div>' : '<p class="msg">Pick one and only this habit changes.</p>'
+      : own.length ? `<p class="msg">${own.length === 1 ? `${esc(own[0].name)} has a filling of its own.` : `${own.length} habits have a filling of their own.`}</p>`
+      : list.length > 1 ? '<p class="msg">Tap a habit above to give it a filling of its own.</p>' : '';
+    return pan('Filling', 'How a finished day looks.', `
+        ${list.length > 1 ? `<div class="who" role="group" aria-label="Which habit"><button data-who="" aria-pressed="${!who}">All habits</button>${list.map(h => `<button data-who="${esc(h.id)}" aria-pressed="${h === who}" style="--hc:${esc(inkOf(h))}"><i class="dot"></i>${esc(h.name)}</button>`).join('')}</div>` : ''}
+        <div class="seg" role="group" aria-label="Kind of filling">${MARK_GROUPS.map(([n], i) => `<button type="button" data-mgroup="${i}" aria-pressed="${i === open}">${n}</button>`).join('')}</div>
+        <div class="sw fills"${who ? ` style="--hc:${esc(inkOf(who))}"` : ''}>${MARK_GROUPS[open][1].map(([k, l]) => `<button class="opt" data-mark="${k}" aria-pressed="${now === k}">${swatch(k)}${l}</button>`).join('')}</div>
+        ${help}
+        ${list.length > 1 ? `<div class="acts"><button class="btn sm" data-marks="mix">${icon('dice')} A different one for each habit</button>${own.length && !who ? '<button class="btn sm" data-marks="reset">Make all habits the same</button>' : ''}</div>` : ''}`, 'wide') +
+      pan('Pen', '', `${range('pen', 'Thickness', 1, 4, .2)}${range('patSize', 'Pattern size', .7, 1.8, .1)}<p class="msg">Size changes the repeating patterns in Lines and Shapes.</p>
+        ${check('wobble', 'Hand-drawn wobble', 'Every box comes out a little different.')}${check('wash', 'Colour wash', "A light tint of the habit's colour behind the filling.")}`) +
+      pan('Ink', '', `${seg('inkMode', [['habit', 'A colour per habit'], ['one', 'One colour']])}${s.inkMode === 'one' ? `<div class="cols"><label><input type="color" id="ink-color" value="${esc(s.ink)}">Ink colour</label></div>` : ''}`);
   },
   app() {
     return pan('Install', '', installHelp()) +
@@ -172,6 +187,9 @@ function confirmTap(key) {
   return false;
 }
 
+/** Save the fillings of single habits, forgetting habits that no longer exist. */
+function setHabitMarks(map) { updateSettings({ habitMarks: Object.fromEntries(Object.entries(map).filter(([id]) => habitById(id))) }); }
+
 function onClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.sec) { section = b.dataset.sec; armed = ''; scrollTo(0, 0); return renderSettings(true); }
@@ -180,6 +198,20 @@ function onClick(e) {
     return updateSettings({ [b.dataset.set]: /^-?\d+(\.\d+)?$/.test(v) ? +v : v });
   }
   if (b.dataset.tgroup) { themeGroup = +b.dataset.tgroup; return renderSettings(true); }
+  if (b.dataset.mgroup) { markGroup = +b.dataset.mgroup; return renderSettings(true); }
+  if ('who' in b.dataset) { markWho = b.dataset.who; markGroup = -1; return renderSettings(true); }
+  if (b.dataset.mark) return markWho ? setHabitMarks({ ...state.settings.habitMarks, [markWho]: b.dataset.mark }) : updateSettings({ mark: b.dataset.mark });
+  if (b.dataset.marks) {
+    const before = { ...state.settings.habitMarks };
+    if (b.dataset.marks === 'same') { delete before[markWho]; markGroup = -1; return setHabitMarks(before); }
+    if (b.dataset.marks === 'reset') setHabitMarks({});
+    else { // one for each habit, no two alike while there are enough to go round
+      const pool = MARK_GROUPS.slice(0, 3).flatMap(([, l]) => l.map(([k]) => k)).sort(() => Math.random() - .5);
+      setHabitMarks(Object.fromEntries(activeHabits().map((h, i) => [h.id, pool[i % pool.length]])));
+    }
+    markGroup = -1; renderSettings(true);
+    return toast(b.dataset.marks === 'reset' ? 'All habits share one filling' : 'New fillings for every habit', 'Undo', () => setHabitMarks(before));
+  }
   if (b.dataset.fgroup) { fontGroup = +b.dataset.fgroup; return renderSettings(true); }
   const useTheme = k => { const { name, ...colors } = PRESETS[k]; updateSettings({ theme: k, colors }); };
   if (b.dataset.theme) return useTheme(b.dataset.theme);
@@ -188,7 +220,7 @@ function onClick(e) {
     if (!confirmTap('reset')) return;
     const before = structuredClone(state.settings), d = structuredClone(DEFAULT_SETTINGS);
     for (const k of KEEP) delete d[k];
-    themeGroup = fontGroup = -1; updateSettings(d);
+    themeGroup = fontGroup = markGroup = -1; updateSettings(d);
     return toast('Look reset', 'Undo', () => updateSettings(before));
   }
   if (b.id === 'add-habit') return openAdd(b);
@@ -243,7 +275,8 @@ function renderPreview() {
   root.querySelector('.preview-wrap').dataset.sec = section;
   $('#pband').innerHTML = bandHTML({ y: now.getFullYear(), m: now.getMonth(), shares: [.3, .45, .4, .6, .55, .7, .8, .65, .75, .9, .7, .85].map((v, i) => i <= now.getMonth() ? v : null) }).replace(/<(\/?)h1/g, '<$1div').replace(/<button/g, '<button tabindex="-1"');
   $('#pextra').innerHTML = extraHTML(now.getMonth()).replace(/<button/g, '<button tabindex="-1"');
-  const mine = activeHabits().slice(0, 3);
+  const mine = activeHabits().slice(0, 3), who = section === 'marks' && activeHabits().find(h => h.id === markWho);
+  if (who && !mine.includes(who)) mine[mine.length - 1] = who; // always show the habit being changed
   const habits = mine.length ? mine : [{ id: 'a', name: 'Read 10 pages', color: '#d6403a' }, { id: 'b', name: 'Walk', color: '#2f63d6' }, { id: 'c', name: 'Study 2 hours', color: '#2f9a55' }];
   const pattern = ['11101111011121', '10111001110111', '01110110111101'];
   $('#pgrid').innerHTML = gridHTML({ y: now.getFullYear(), m: now.getMonth(), habits, rows: 0, live: false, days: s.layout === 'cols' ? 4 : phone ? 6 : 14, get: (id, d) => +(pattern[habits.findIndex(h => h.id === id)]?.[d - 1] || 0) }).replace(/<button/g, '<button tabindex="-1"');
@@ -262,7 +295,7 @@ export function renderSettings(force) {
   const a = document.activeElement;
   if (!force && a && root.contains(a) && a.matches('input:not([type=checkbox]), select')) return;
   // redraw, then put the focus back on the same control
-  const mark = a && root.contains(a) ? ['id', 'data-set', 'data-val', 'data-k', 'data-f', 'data-act', 'data-theme', 'data-tgroup', 'data-fgroup', 'data-open'].filter(k => a.hasAttribute(k)).map(k => `[${k}="${CSS.escape(a.getAttribute(k))}"]`).join('') : '';
+  const mark = a && root.contains(a) ? ['id', 'data-set', 'data-val', 'data-k', 'data-f', 'data-act', 'data-theme', 'data-tgroup', 'data-fgroup', 'data-mgroup', 'data-who', 'data-mark', 'data-marks', 'data-open'].filter(k => a.hasAttribute(k)).map(k => `[${k}="${CSS.escape(a.getAttribute(k))}"]`).join('') : '';
   const he = a?.closest?.('.he')?.dataset.id;
   steady(() => { root.querySelector('#spanels').innerHTML = PANELS[section](); });
   if (mark) root.querySelector(`${he ? `.he[data-id="${CSS.escape(he)}"] ` : '#spanels '}${mark}`)?.focus({ preventScroll: true });

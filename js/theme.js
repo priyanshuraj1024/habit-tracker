@@ -1,6 +1,7 @@
 // Turns the saved settings into the page's look (CSS variables + a few data attributes).
-import { state } from './store.js?v=20261230020053';
-import { valid, inkOn, isDark, readable, mix } from './color.js?v=20261230020053';
+import { buildPatterns } from './marks.js?v=20261230235327';
+import { state } from './store.js?v=20261230235327';
+import { valid, inkOn, isDark, readable, mix } from './color.js?v=20261230235327';
 
 const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 
@@ -153,6 +154,8 @@ export function applyTheme() {
   r.setProperty('--ns', (num(s.nameSize, 12, 34, 22) * fontScale(s.nameFont)).toFixed(1) + 'px');
   r.setProperty('--nc', { upper: 'uppercase', lower: 'lowercase', title: 'capitalize' }[s.nameCase] || 'none');
   r.setProperty('--pen', num(s.pen, .8, 5, 2.2));
+  buildPatterns(num(s.pen, .8, 5, 2.2), num(s.patSize, .5, 2.5, 1));
+  el.dataset.wash = s.wash ? 'on' : 'off';
   r.setProperty('--lw', num(s.lineWidth, 0, 4, 1) + 'px');
   r.setProperty('--ls', ['solid', 'dashed', 'dotted'].includes(s.lineStyle) ? s.lineStyle : 'solid');
   r.setProperty('--gap', num(s.boxGap, 0, 10, 3) + 'px');

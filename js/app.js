@@ -1,15 +1,15 @@
 // Starts the app: shows the saved card at once, checks sign-in, keeps everything up to date, switches pages.
-import { DEMO, getClient, storedUser } from './supabase.js?v=20261230020053';
-import { state, openLocal, sync, onChange, closeStore } from './store.js?v=20261230020053';
-import { setOutboxHandlers, flush, waitingCount } from './outbox.js?v=20261230020053';
-import { applyTheme } from './theme.js?v=20261230020053';
-import { showAuth, hideAuth, linkProblem } from './auth.js?v=20261230020053';
-import { mountTracker, renderTracker, jumpToToday, resetScroll } from './tracker.js?v=20261230020053';
-import { mountSettings, renderSettings } from './settings.js?v=20261230020053';
-import { mountStudy, renderStudy, resetStudy, syncStudy } from './study.js?v=20261230020053';
-import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261230020053';
-import { toast, closePopover, popoverOpen } from './ui.js?v=20261230020053';
-import { today, toDate } from './dates.js?v=20261230020053';
+import { DEMO, getClient, storedUser } from './supabase.js?v=20261230235327';
+import { state, openLocal, sync, onChange, closeStore } from './store.js?v=20261230235327';
+import { setOutboxHandlers, flush, waitingCount } from './outbox.js?v=20261230235327';
+import { applyTheme } from './theme.js?v=20261230235327';
+import { showAuth, hideAuth, linkProblem } from './auth.js?v=20261230235327';
+import { mountTracker, renderTracker, jumpToToday, resetScroll } from './tracker.js?v=20261230235327';
+import { mountSettings, renderSettings } from './settings.js?v=20261230235327';
+import { mountStudy, renderStudy, resetStudy, syncStudy } from './study.js?v=20261230235327';
+import { mountStats, renderStats, openStatsFor } from './stats.js?v=20261230235327';
+import { toast, closePopover, popoverOpen } from './ui.js?v=20261230235327';
+import { today, toDate } from './dates.js?v=20261230235327';
 
 const $ = s => document.querySelector(s);
 const VIEWS = ['tracker', 'stats', 'study', 'settings'];

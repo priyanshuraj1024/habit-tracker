@@ -1,8 +1,8 @@
 // The tracker page: the Today strip, the card with its month tabs and grid of days, notes, printing.
-import { state, activeHabits, habitById, getEntry, setEntry, putEntry, setAmount, isDone, isAmount, habitStarts, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261230020053';
-import { MONTHS, MONTHS_LONG, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261230020053';
-import { markSvg } from './marks.js?v=20261230020053';
-import { toast, esc, icon, popover, closePopover, focusField, isPhone, steady } from './ui.js?v=20261230020053';
+import { state, activeHabits, habitById, getEntry, setEntry, putEntry, setAmount, isDone, isAmount, habitStarts, getNote, setNote, addHabit, canEdit, ensureYear, inkOf } from './store.js?v=20261230235327';
+import { MONTHS, MONTHS_LONG, WEEKDAY_LETTERS, dayStr, daysInMonth, today, pad, toDate, addDays } from './dates.js?v=20261230235327';
+import { markSvg, markFor } from './marks.js?v=20261230235327';
+import { toast, esc, icon, popover, closePopover, focusField, isPhone, steady } from './ui.js?v=20261230235327';
 
 const now = new Date();
 const view = { y: now.getFullYear(), m: now.getMonth() };
@@ -115,8 +115,11 @@ export function mountTracker(el) {
     if (e.key.toLowerCase() === 'r' && td.classList.contains('c') && !e.metaKey && !e.ctrlKey) rest(td);
   });
 
-  new ResizeObserver(() => { if (!root.hidden && grid.rows.length) { fit(grid, box); centreWheel(root); } }).observe(box);
-  document.fonts?.addEventListener?.('loadingdone', () => { if (!root.hidden && grid.rows.length) fit(grid, box); }); // names take their real width once the font is in
+  new ResizeObserver(() => { if (!root.hidden && grid.rows.length) { fit(grid, box); if (holdToday) scrollToToday(); centreWheel(root); } }).observe(box);
+  // Safari can draw the card before it has its final size, so today is found again after every resize, until you scroll yourself
+  for (const ev of ['pointerdown', 'touchstart', 'wheel', 'keydown']) box.addEventListener(ev, () => { holdToday = false; }, { passive: true });
+  addEventListener('load', () => requestAnimationFrame(() => { if (holdToday && !root.hidden && grid.rows.length) { fit(grid, box); scrollToToday(); } }));
+  document.fonts?.addEventListener?.('loadingdone', () => { if (!root.hidden && grid.rows.length) { fit(grid, box); if (holdToday) scrollToToday(); } }); // names take their real width once the font is in
 }
 
 /* ---------- moving around ---------- */
@@ -130,6 +133,7 @@ function daysShown(y, m, live, n = daysInMonth(y, m)) {
 }
 
 /** Start the view at the last 3 days, then today, then the days coming up. */
+let holdToday = false;
 function scrollToToday() {
   box.scrollTo(0, 0);
   const start = addDays(today(), -3), t = today();
@@ -469,10 +473,10 @@ const STATE = { 1: 'done', 2: 'rest day' };
 function cell(x, c, live, get, cls = '') {
   const s = state.settings, e = live ? getEntry(x.id, c.ds) : get(x.id, c.d) ? { status: get(x.id, c.d) } : null;
   const done = live ? isDone(x, e) : e?.status === 1, part = e?.status === 1 && !done;
-  const inner = e?.status === 2 ? markSvg(2) : done ? markSvg(1, x.id + c.d, s.mark, s.wobble) : part ? `<span class="part">${esc(shortAmount(x, e.amount))}</span>` : '';
-  if (!live) return { done, html: `<td class="c${c.cls}">${inner}</td>` };
+  const inner = e?.status === 2 ? markSvg(2) : done ? markSvg(1, x.id + c.d, markFor(s, x.id), s.wobble) : part ? `<span class="part">${esc(shortAmount(x, e.amount))}</span>` : '';
+  if (!live) return { done, html: `<td class="c${c.cls}${done ? ' ok' : ''}">${inner}</td>` };
   const key = `${x.id}|${c.ds}`, words = `${x.name}, ${c.d} ${MONTHS[+c.ds.slice(5, 7) - 1]}: ${done || e?.status === 2 ? STATE[e.status] : part ? 'partly done' : 'not marked'}${e?.amount != null ? `, ${fmtAmount(x, e.amount)}` : ''}`;
-  return { done, html: `<td class="c${c.cls}${cls}${key === justMarked && e ? ' pop-in' : ''}" role="gridcell" tabindex="-1" data-h="${esc(x.id)}" data-day="${c.ds}" aria-label="${esc(words)}"${e?.amount != null ? ` title="${esc(fmtAmount(x, e.amount))}"` : ''}>${inner}</td>` };
+  return { done, html: `<td class="c${c.cls}${cls}${done ? ' ok' : ''}${key === justMarked && e ? ' pop-in' : ''}" role="gridcell" tabindex="-1" data-h="${esc(x.id)}" data-day="${c.ds}" aria-label="${esc(words)}"${e?.amount != null ? ` title="${esc(fmtAmount(x, e.amount))}"` : ''}>${inner}</td>` };
 }
 const noteCell = c => { const n = getNote(c.ds); return `<td class="note${c.cls}" role="gridcell" tabindex="-1" data-day="${c.ds}" aria-label="Note, ${c.d} ${MONTHS[+c.ds.slice(5, 7) - 1]}: ${n ? esc(n) : 'none'}"${n ? ` title="${esc(n)}"` : ''}>${n ? NOTE_ICON : ''}</td>`; };
 
@@ -542,7 +546,7 @@ function draw() {
   if (had?.day) focusKey ||= `${had.h || ''}|${had.day}`;
   grid.innerHTML = gridHTML({ y, m, habits, rows: s.rows, live: true });
   fit(grid, box);
-  if (scrolledFor !== ym) { scrolledFor = ym; scrollToToday(); }
+  if (scrolledFor !== ym) { scrolledFor = ym; holdToday = true; scrollToToday(); }
 
   if (inCorner) grid.querySelector(`[data-nav="${inCorner}"]`)?.focus({ preventScroll: true });
 

@@ -4,7 +4,7 @@
 //   signal or being signed out never loses it, and it is never "guessed" later.
 // - One change per item: a newer change to the same item replaces the older one.
 // - Parents go first (a habit before its marks), and similar changes travel together.
-import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230020053';
+import { clientFor, stillSignedIn, DEMO } from './supabase.js?v=20261230235327';
 
 const LEVEL = { settings: 0, habits: 0, study_terms: 0, study_subjects: 1, entries: 2, day_notes: 2, study_log: 2 };
 const TIMEOUT = 15000;
