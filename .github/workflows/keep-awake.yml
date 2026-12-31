@@ -20,10 +20,14 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - name: Ask the database a tiny question
         run: |
-          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" <<< "$(curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/js/config.js)")
-          KEY=$(curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/js/config.js | grep -o "sb_publishable_[A-Za-z0-9_-]*" | head -1)
+          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" js/config.js | head -1)
+          KEY=$(grep -o "sb_publishable_[A-Za-z0-9_-]*" js/config.js | head -1)
           for attempt in 1 2 3; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/habits?select=id&limit=1" -H "apikey: $KEY")
             echo "Attempt $attempt: HTTP $code"
@@ -32,10 +36,6 @@ jobs:
           done
           echo "The database didn't answer. It may be paused: open supabase.com and click Resume project."
           exit 1
-
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
 
       - name: Keep this scheduled job switched on
         run: |
